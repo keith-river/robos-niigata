@@ -38,9 +38,24 @@ npm test
 | `ANTHROPIC_API_URL` | 既定 `https://api.anthropic.com/v1/messages` |
 | `CRITIC_TIMEOUT_MS` | LLM応答の待ち時間。超えるとルールベースに切り替わる |
 | `WRITE_TIMEOUT_MS` / `MOVE_TIMEOUT_MS` | 記入・移動の制限時間（超えるとCPUが代筆・代行） |
-| `SPEED` | 演出の速さ（小さいほど速い。テスト用） |
+| `SUGOROKU_SPEED` | 演出の速さ（小さいほど速い。テスト用） |
+| `SEED` | 数値を入れると乱数が固定され、集まりの石・初期位置・サイコロ・CPUの動き・手札が再現される（デモ用） |
 
 キー未設定時は **ルールベース審査** で動きます。
+
+## 単体HTML版（Node.js 不要・ひとり用）
+
+`single/dist/robos-niigata-single.html` を**ブラウザで開くだけ**で遊べます（サーバ不要・外部への通信なし・three.js 同梱）。自分以外はCPU（定型文のCOM）が、ほかのステークホルダーを代理します。
+
+```bash
+npm install
+npm run build:single    # single/dist/robos-niigata-single.html を作る（約720KB）
+```
+
+- URL に `?seed=14` を付けると、乱数が固定されます
+- 審査員は、ロビーで **ルールベース** か **自分のAI（コピー＆貼り付け）** を選びます。後者は、依頼文を表示 → 自分のAIに貼る → 回答（JSON）を貼り戻す方式で、**アプリからAIへの自動送信はしません**。回答が読めない・やめた場合は、ルールベースに切り替わります
+- 中身は `game.js`・`critic.js`・`public/` をそのまま使い、`single/local.js` が `server.js` の役割（通信・時間・審査の呼び出し）をブラウザの中で行います
+- 提案の文章は、「自分のAI」を選んだときだけ、あなた自身の操作でAIに渡ります。個人情報は書かないでください
 
 ## 構成
 
@@ -48,6 +63,7 @@ npm test
 - `critic.js` 審査員（LLM／ルールベース）、CPUの代筆
 - `server.js` Express + Socket.io
 - `public/scene.js` 3D箱庭、`public/robot.js` ロボット、`public/main.js` UI
+- `single/` 単体HTML版（`local.js` 偽サーバ、`build.mjs` ビルド）
 - `public/data/` 市町村・課題・役割・カード（ブラウザとサーバで共有）
 
 ## 限界（必ずお読みください）

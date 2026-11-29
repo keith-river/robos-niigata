@@ -76,6 +76,12 @@ function render() {
   if (s.phase === 'over') renderResult(s);
   $('result').classList.toggle('hidden', !(s.phase === 'over' && !showSide));
 }
+function judgeLabel(s) {
+  const j = s.judge || {};
+  if (j.mode === 'llm') return `AI（${esc(j.model)}）`;
+  if (j.mode === 'paste') return '自分のAI（プロンプトをコピー→貼り戻し。失敗時はルールベース）';
+  return 'ルールベース（キーワード等の有無で見る簡易審査。AIキー未設定）';
+}
 function g_badge(s) { const g = s.gather; if (!g) return '集合'; const p = s.players.find((x) => x.id === g.turnId); return `集合 ${g.round}/${g.maxRounds}周め${p ? ` ・ ${p.name}の番` : ''}`; }
 
 // ---- ロビー
@@ -145,7 +151,7 @@ function renderDebate(s, me) {
   else if (tab === 'hist') h += histBlock(d);
   else {
     h += `<h3>${over ? '最終案' : d.step === 'judging' ? '🧐 審査中…' : `✍️ ${esc(writer ? writer.name : '')}（${wr ? esc(wr.name) : ''}）の番：${d.step === 'propose' ? '提案' : '改訂'}`}</h3>`;
-    h += `<div class="small muted">審査員：${s.judge && s.judge.mode === 'llm' ? `AI（${esc(s.judge.model)}）` : 'ルールベース（キーワード等の有無で見る簡易審査。AIキー未設定）'}</div>`;
+    h += `<div class="small muted">審査員：${judgeLabel(s)}</div>`;
     if (d.plan) h += planBlock(d.plan);
     if (d.critique) h += critiqueBlock(d.critique);
     if (!over) {
@@ -227,7 +233,7 @@ function renderResult(s) {
   const r = s.result; if (!r) return;
   $('result').innerHTML = `<h2>🏁 討論おわり</h2>
     <div class="total">${r.team}<small> / 100点 ・ <b>${esc(r.rank)}</b> ・ 初案から ${r.growth >= 0 ? '+' : ''}${r.growth}点</small></div>
-    <p class="small muted">点数は審査員（${s.judge && s.judge.mode === 'llm' ? 'AI' : 'ルールベースの簡易審査'}）による議論の磨き込みの目安で、案の正しさや効果の予測ではありません。</p>
+    <p class="small muted">点数は審査員（${s.judge && (s.judge.mode === 'llm' || s.judge.mode === 'paste') ? 'AI' : 'ルールベースの簡易審査'}）による議論の磨き込みの目安で、案の正しさや効果の予測ではありません。</p>
     <h3>最終案</h3>${planBlock(r.plan)}
     <h3>提案者ごとの得点</h3><div class="rank">${r.ranking.map((p) => { const ro = roleOf(p.role); return `<div style="--c:${ro.color}">${ro.icon} ${esc(p.name)}<small class="muted">${esc(ro.name)}</small><b>${p.score}</b></div>`; }).join('')}</div>
     <div class="row"><button class="btn" id="r-view">経過を見る</button><button class="btn" id="r-md">記録をMarkdownで保存</button><button class="btn primary" id="r-lobby">もう一度あそぶ</button></div>`;

@@ -12,7 +12,9 @@ app.use(express.static('public'));
 
 // ゲームの進行（集合・お題・討論の順番・得点）は game.js が決める。
 // ここは「通信」「時間」（CPUの操作・制限時間）「AI審査員の呼び出し」だけを担当する。
-const game = createGame();
+// 台本どおりに再現したいとき（デモ用）：SEED=14 node server.js で、集まりの石・初期位置・サイコロ・CPUの動きが毎回同じになる
+const seededRng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const game = createGame(process.env.SEED ? { rng: seededRng(Number(process.env.SEED)) } : {});
 
 const MOVE_TIMEOUT_MS = 30000;                                       // 移動先を選ぶ制限時間（超えたらCPUが選ぶ）
 const WRITE_TIMEOUT_MS = Number(process.env.WRITE_TIMEOUT_MS) || 420000; // 提案・改訂の制限時間（超えたらCPUが代筆）

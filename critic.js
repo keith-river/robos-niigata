@@ -145,7 +145,8 @@ const SYSTEM = `あなたは、地域課題の企画を審査する「第三者�
  "summary":"講評（200字以内）",
  "used":[{"id":"道具id","ok":true|false,"note":"使い方の評価（60字以内）"}]}`;
 
-async function reviewLLM(ctx) {
+/** LLMに渡す依頼文を作る。サーバ（API直接）と、単体HTML版の「コピー＆貼り付け」で共通に使う。 */
+function buildPrompt(ctx) {
   const { theme, sub, players, round } = ctx;
   const payload = {
     round, theme: { title: theme.title, question: theme.question, positions: theme.items.map((i) => ({ player: i.name, role: roleOf(i.role).name, town: i.town, issue: i.issue })) },
@@ -154,20 +155,29 @@ async function reviewLLM(ctx) {
     plan: sub.plan, repliesToPreviousPoints: sub.replies, previousPoints: (ctx.prev && ctx.prev.points) || [],
     messagesToOthers: sub.messages, cardsUsed: sub.cards.map((c) => ({ id: c.id, name: (TOOL[c.id] || {}).name, how: c.how }))
   };
+  return { system: SYSTEM, user: `<data>\n${JSON.stringify(payload)}\n</data>\n上の企画を審査し、JSONだけを返してください。` };
+}
+
+/** LLMの回答（コードフェンスや前置き付きでも可）からJSONを取り出し、形を確かめる。不正なら例外。 */
+function parseJudgement(txt, model = '') {
+  const m = String(txt || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('JSONが見つかりません');
+  let j; try { j = JSON.parse(m[0]); } catch (e) { throw new Error('JSONとして読めません'); }
+  if (!j || typeof j !== 'object' || !j.scores || !Array.isArray(j.points)) throw new Error('scores と points がありません');
+  return { ...j, mode: 'llm', model };
+}
+
+async function reviewLLM(ctx) {
+  const { system, user } = buildPrompt(ctx);
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), Number(process.env.CRITIC_TIMEOUT_MS) || 45000);
   try {
     const res = await fetch(API_URL, {
       method: 'POST', signal: ac.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1800, system: SYSTEM, messages: [{ role: 'user', content: `<data>\n${JSON.stringify(payload)}\n</data>\n上の企画を審査し、JSONだけを返してください。` }] })
+      body: JSON.stringify({ model: MODEL, max_tokens: 1800, system, messages: [{ role: 'user', content: user }] })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
-    const txt = (body.content || []).map((c) => c.text || '').join('');
-    const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('no json');
-    const j = JSON.parse(m[0]);
-    if (!j.scores || !Array.isArray(j.points)) throw new Error('bad shape');
-    return { ...j, mode: 'llm', model: MODEL };
+    return parseJudgement((body.content || []).map((c) => c.text || '').join(''), MODEL);
   } finally { clearTimeout(timer); }
 }
 
@@ -205,4 +215,4 @@ function botSubmission(ctx) {
   return { ...plan, replies, messages, cards };
 }
 
-module.exports = { judge, review, botSubmission, llmEnabled, MODEL };
+module.exports = { judge, review, botSubmission, buildPrompt, parseJudgement, SYSTEM, llmEnabled, MODEL };
