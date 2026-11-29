@@ -1,0 +1,1968 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>複合課題ツボマップ新潟</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: 左に新潟の模式地図(測量図風)、右に4ステップの操作パネル。朱色は「ツボ」と操作にだけ使う */
+:root{
+  --bg:#eceee8; --panel:#fbfbf7; --ink:#1c2830; --muted:#5b6a72; --line:#cfd5cd; --line2:#b7c0b8;
+  --accent:#c4402a; --accent-ink:#ffffff; --accent-soft:#f6dcd5;
+  --land:#f6f4ec; --sea:#cfdfe6; --sea-ink:#7d98a3; --ok:#2c7a56; --warn:#a8650c;
+  --shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -12px rgba(20,40,50,.25);
+  --f-display:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","BIZ UDPMincho","Noto Serif CJK JP","Noto Serif JP","MS PMincho",serif;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","BIZ UDPGothic","Meiryo","Noto Sans CJK JP","Noto Sans JP",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10171b; --panel:#182229; --ink:#e7ece8; --muted:#97a7ad; --line:#2b3a42; --line2:#41535c;
+    --accent:#ee6a4f; --accent-ink:#1a0d09; --accent-soft:#3b2019;
+    --land:#26343c; --sea:#0e1a21; --sea-ink:#4d6672; --ok:#59c08f; --warn:#e3a24a;
+    --shadow:0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10171b; --panel:#182229; --ink:#e7ece8; --muted:#97a7ad; --line:#2b3a42; --line2:#41535c;
+  --accent:#ee6a4f; --accent-ink:#1a0d09; --accent-soft:#3b2019;
+  --land:#26343c; --sea:#0e1a21; --sea-ink:#4d6672; --ok:#59c08f; --warn:#e3a24a;
+  --shadow:0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px}
+.wrap{max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:0;letter-spacing:.04em}
+h1 .tg{display:block;font-family:var(--f-body);font-weight:700;font-size:13px;letter-spacing:.03em;color:var(--accent);margin-top:5px}
+h1 .ds{display:block}
+h1 small{display:block;font-family:var(--f-body);font-weight:500;font-size:12.5px;letter-spacing:.02em;color:var(--muted);margin-top:4px}
+.hud{display:flex;flex-wrap:wrap;gap:8px}
+.hud .m{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;min-width:92px}
+.hud .m span{display:block;font-size:11px;color:var(--muted);letter-spacing:.06em}
+.hud .m b{font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;line-height:1.2}
+.hud .m b.big{font-family:var(--f-display);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr);gap:14px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px;position:sticky;top:8px}
+@media (max-width:960px){.mapcard{position:static}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:5px 11px;cursor:pointer;font-size:12.5px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.primary:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{padding:4px 10px;font-size:12.5px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer}
+svg#map{display:block;width:100%;height:auto;border-radius:4px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.sea{fill:var(--sea)}
+.landbase{fill:var(--land)}
+.cell{stroke:var(--land);stroke-width:2;fill-opacity:.62;transition:fill-opacity .15s}
+.has-circle .cell{fill-opacity:.22}
+.has-circle .cell.in{fill-opacity:.85}
+.cell:hover{stroke:var(--ink)}
+.coast{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;opacity:.75}
+.lbl{font-size:15px;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3.5px;stroke-linejoin:round;text-anchor:middle;pointer-events:none;font-weight:500}
+.bdg circle{stroke:var(--land);stroke-width:2}
+.bdg text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.ferry{stroke:var(--sea-ink);stroke-width:2;stroke-dasharray:3 7;fill:none;stroke-linecap:round}
+.seatxt{font-family:var(--f-display);font-size:26px;fill:var(--sea-ink);letter-spacing:.3em;font-weight:600;opacity:.75}
+.ring{fill:var(--accent);fill-opacity:.07;stroke:var(--accent);stroke-width:3.5;stroke-dasharray:12 7}
+.past{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;opacity:.65}
+.pastlbl{font-size:17px;font-family:var(--f-display);font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:5px;text-anchor:middle;pointer-events:none}
+.bdot{stroke:var(--ink);stroke-width:4;stroke-linecap:round;fill:none;opacity:.9}
+.hot{fill:var(--accent);stroke:var(--land);stroke-width:2.5}
+.hotring{fill:none;stroke:var(--accent);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}
+.hint{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:3 4;opacity:.8}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hotring{animation:none}.stamp{animation:none!important}}
+.legend{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:1px 9px 1px 2px;font-size:12px;background:var(--panel);white-space:nowrap}
+.chip b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font-size:11.5px}
+.chip.off{opacity:.38}
+.chip.on{border-color:var(--ink);font-weight:700}
+.cap{margin-top:6px;min-height:22px;font-size:12.5px;color:var(--muted)}
+.note{font-size:11.5px;color:var(--muted);margin-top:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:16px 16px 18px;min-width:0}
+.steps{display:flex;gap:4px;margin-bottom:12px}
+.steps span{flex:1;font-size:11.5px;text-align:center;padding:4px 2px;border-bottom:3px solid var(--line);color:var(--muted);letter-spacing:.04em}
+.steps span.cur{border-color:var(--accent);color:var(--ink);font-weight:700}
+.steps span.done{border-color:var(--ink);color:var(--ink)}
+h2{font-family:var(--f-display);font-weight:800;font-size:21px;margin:2px 0 6px;line-height:1.3}
+h3{font-size:13px;margin:14px 0 6px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.lead{margin:0 0 10px;color:var(--muted)}
+.howto{margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}
+.howto li{display:grid;grid-template-columns:26px 1fr;gap:8px}
+.howto i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.meter{margin:10px 0}
+.meter .t{display:flex;justify-content:space-between;font-size:12.5px}
+.meter .t b{font-variant-numeric:tabular-nums}
+.track{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:3px}
+.track i{display:block;height:100%;background:var(--accent);transition:width .18s}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.kv div{border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11px;color:var(--muted)}
+.kv b{font-size:18px;font-variant-numeric:tabular-nums}
+.verdict{border-left:4px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:0 6px 6px 0;margin:10px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:8px 10px}
+textarea{min-height:230px;line-height:1.6}
+textarea[data-rt]{min-height:0;margin-top:6px}
+select[data-gov]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;margin:4px 0 8px;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sug button{background:var(--bg);border:1px dashed var(--line2);border-radius:6px;padding:5px 9px;cursor:pointer;text-align:left}
+.sug button:hover{border-color:var(--accent);border-style:solid}
+.ai{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;background:var(--bg)}
+.ai p{margin:4px 0}
+.cards{display:grid;gap:8px;margin:8px 0}
+.sol{border:1px solid var(--line2);border-radius:7px;padding:9px 10px;cursor:pointer;background:var(--panel);text-align:left;display:grid;gap:4px;width:100%}
+.sol:hover{border-color:var(--ink)}
+.sol[aria-pressed="true"]{border:2px solid var(--accent);padding:8px 9px;background:var(--accent-soft)}
+.sol[disabled]{opacity:.45;cursor:not-allowed}
+.sol .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sol .h b{font-size:14.5px}
+.sol .cost{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.sol p{margin:0;font-size:12.5px;color:var(--muted)}
+.fit{font-size:11.5px;color:var(--muted)}
+.dots{letter-spacing:2px;color:var(--accent)}
+.budget{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;bottom:0;background:var(--panel);padding:10px 0 2px;border-top:1px solid var(--line);margin-top:8px}
+.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.score .n{font-family:var(--f-display);font-size:54px;font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.stamp{animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{0%{transform:scale(2);opacity:0}100%{transform:scale(1);opacity:1}}
+.formula{font-size:12.5px;color:var(--muted)}
+.brow{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin:7px 0}
+.bl{font-size:12.5px}
+.bars{display:grid;gap:3px}
+.bar{height:20px;border-radius:3px;min-width:2px;position:relative;background:var(--accent)}
+.bar.b{background:var(--line2)}
+.bar span{position:absolute;left:calc(100% + 6px);top:0;font-size:12px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bars{padding-right:104px}
+.key{display:flex;gap:14px;font-size:12px;margin:6px 0;color:var(--muted)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--accent)}
+.key i.b{background:var(--line2)}
+.ratio{display:inline-block;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 10px;font-weight:700;font-size:13px}
+.areacard{border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin:8px 0}
+.areacard h4{margin:0 0 4px;font-family:var(--f-display);font-size:16px}
+.small{font-size:12.5px;color:var(--muted)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;font-size:13px}
+details p,details li{font-size:12.5px;color:var(--muted)}
+.err{color:var(--warn);font-size:12.5px}
+.sr{position:absolute;left:-9999px}
+
+.modes{display:flex;flex-wrap:wrap;gap:6px}
+.modes button{background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:8px 16px;cursor:pointer;font-weight:500}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#viewSado{display:flex;flex-direction:column;gap:14px}
+#viewSado[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card h2{margin:2px 0 8px}
+.card h3{margin:0 0 8px}
+.card h4{margin:14px 0 6px;font-size:12.5px;color:var(--muted);letter-spacing:.05em}
+.eyebrow{font-size:11.5px;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.intro{max-width:880px}
+.brief{display:grid;grid-template-columns:56px 1fr;gap:12px;background:var(--bg);border-radius:8px;padding:12px;margin:12px 0}
+.brief p{margin:0 0 6px}.brief.slim{margin:10px 0 0}
+.av{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0}
+.rules div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.rules b{display:block}.rules span{font-size:12.5px;color:var(--muted)}
+.seedrow{margin:12px 0 4px}.seedrow label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.seedrow div{display:flex;gap:8px}.seedrow input{width:140px;font:inherit;padding:6px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.tile span{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.tile b{display:block;font-size:19px;font-variant-numeric:tabular-nums;line-height:1.3}
+.tile small{display:block;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.chart{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.chart figcaption{display:flex;justify-content:space-between;font-size:12.5px}
+.chart figcaption span{color:var(--muted);font-size:11.5px}
+.chart svg{width:100%;height:auto;display:block}
+.gl{stroke:var(--line);stroke-width:1}.zl{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.ax{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.ln{stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}.ln.b{stroke:var(--muted);stroke-width:1.8;stroke-dasharray:4 3}
+.pt{fill:var(--accent)}.pt.b{fill:var(--muted)}
+.bar-s{fill:var(--accent);opacity:.8}
+.lgs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted)}
+.lg::before{content:"";display:inline-block;width:14px;height:3px;background:var(--accent);margin-right:5px;vertical-align:middle}
+.lg.b::before{background:var(--muted)}.lg.bars::before{height:9px;opacity:.8}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:12px;align-items:start}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:start}
+@media (max-width:960px){.two,.two2{grid-template-columns:minmax(0,1fr)}}
+.budgetbar{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.budgetbar b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.pv{margin-top:6px}
+.icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin-top:10px}
+.icard{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.icard.sel{border:2px solid var(--accent);padding:9px 11px}
+.icard p{margin:0;font-size:12.5px;color:var(--muted)}
+.ihead{display:flex;align-items:center;gap:8px}.ihead b{flex:1;font-size:14px;line-height:1.35}
+.cost{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ig{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:6px;background:var(--c);color:#fff;font-weight:700;font-size:13px;padding:0 3px}
+.ig.sm{min-width:22px;height:22px;font-size:11px}
+.ifoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto}
+.lv{font-size:12px;color:var(--muted);letter-spacing:1px}
+.tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
+.tag.hit{background:var(--accent);color:var(--accent-ink)}.tag.risk{background:var(--warn);color:#fff}
+.stepper{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.stepper button{background:var(--bg);border:0;width:32px;height:30px;cursor:pointer;font-size:16px}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.stepper b{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+.chip.hot{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.press .small{margin-bottom:8px}
+.prow{display:grid;grid-template-columns:132px 1fr 28px 14px auto;gap:6px;align-items:center;margin:4px 0;padding:2px 4px;border-radius:5px}
+.prow.hot{background:var(--accent-soft)}
+.prow .chip{font-size:11px;padding-right:6px;white-space:nowrap}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%}
+.prow b{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.dl{font-size:9px;color:var(--muted)}.dl.up{color:var(--accent)}.dl.dn{color:var(--ok)}
+.trace{display:inline-flex;gap:1px}.trace i{display:block;width:6px;height:14px;border-radius:1px}
+@media (max-width:520px){.prow{grid-template-columns:110px 1fr 26px 12px}.trace{display:none}}
+.tsubo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tsubo li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tsubo em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.result .evtext{margin:0 0 10px}
+.deltas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.deltas div{border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.deltas span{display:block;font-size:11.5px;color:var(--muted)}.deltas b{font-size:18px;font-variant-numeric:tabular-nums}.deltas small{display:block;font-size:11px;color:var(--muted)}
+.story{font-size:14.5px;margin:12px 0}
+.ai{white-space:pre-wrap;border-left:4px solid var(--accent);background:var(--bg);padding:10px 12px;border-radius:0 6px 6px 0;margin-top:10px}
+.tw{overflow-x:auto}
+.tl{border-collapse:collapse;width:100%;font-size:12.5px}
+.tl th,.tl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.tl th{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.tl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.crow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 8px;align-items:center;margin:8px 0}
+.crow .cn{font-size:12.5px}.crow .pbar{grid-column:2}.crow .cv{grid-column:2;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hm{display:grid;grid-template-columns:minmax(120px,150px) repeat(calc(var(--cols) - 0),minmax(30px,1fr));gap:2px;min-width:420px;font-size:11px}
+.hh{text-align:center;color:var(--muted)}
+.hl .chip{font-size:11px;padding-right:6px;white-space:nowrap}
+.hc{position:relative;height:22px;border-radius:2px;background:var(--line)}
+.hc::before{content:"";position:absolute;inset:0;background:inherit;opacity:var(--o);border-radius:2px}
+.hc em{position:relative;font-style:normal;display:grid;place-items:center;height:100%;font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.clist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.clist li{border-top:1px solid var(--line);padding-top:8px}.clist p{margin:2px 0 0}
+#cname{margin-bottom:6px}#cbody{min-height:80px;margin-bottom:0}
+
+/* 実家じまい */
+#viewJ .jwrap{max-width:980px;margin:0 auto}
+.jcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.jcard h2{margin:0 0 8px;font-size:18px}.jcard h3{margin:16px 0 8px;font-size:14px}
+.jlead{color:var(--muted)}.jmini{color:var(--muted);font-size:12px;margin:4px 0}
+.jwarn{background:color-mix(in srgb,#c9a227 16%,var(--panel));border:1px solid color-mix(in srgb,#c9a227 50%,var(--line));border-radius:6px;padding:8px 12px;font-size:13px}
+.jgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:720px){.jgrid,.jcmp{grid-template-columns:1fr!important}}
+.jrow{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.jrow select,.jrow input{background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:4px;padding:5px 6px;font:inherit;grid-column:2}
+.jrow em{font-style:normal;color:var(--muted);font-size:12px}
+.jtag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;border:1px solid var(--line2);vertical-align:1px}
+.jtag.k{background:color-mix(in srgb,#3a8a5a 22%,var(--panel))}.jtag.r{background:color-mix(in srgb,#c9a227 26%,var(--panel))}.jtag.i{background:var(--bg)}
+.jbtns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.jbtn{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:8px 16px;cursor:pointer;font:inherit}
+.jbtn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.jrules{margin-top:14px;font-size:13px}.jrules ul{margin:6px 0 6px 18px;padding:0}
+.jhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.jbar{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.jbar em{grid-column:2/4;font-style:normal;color:var(--muted);font-size:12px;margin-top:-4px}
+.jtrack{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.jtrack i{display:block;height:100%}.jtrack i.a{background:#3a8a5a}.jtrack i.d{background:#b5533c}
+.jcost{grid-column:2/4;font-size:18px}
+.jlog{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:13px;margin:10px 0}
+.jlog ul{margin:4px 0 8px 18px;padding:0}
+.jacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:720px){.jacts{grid-template-columns:1fr}}
+.jact{display:flex;gap:8px;border:1px solid var(--line2);border-radius:6px;padding:8px;cursor:pointer;background:var(--bg)}
+.jact.on{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,var(--bg))}.jact.off{opacity:.45;cursor:not-allowed}
+.jact small{display:block;color:var(--muted);font-size:11.5px}
+.jcmp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.jres{border:1px solid var(--line2);border-radius:8px;padding:12px;background:var(--bg)}.jres ul{margin:6px 0 0 18px;padding:0;font-size:13px}
+.jbig{font-size:26px;font-weight:700}
+.jtab{width:100%;border-collapse:collapse;font-size:13px}.jtab th,.jtab td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+
+.jspark{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.jspark>div>div{display:flex;gap:4px;align-items:flex-end;height:32px;margin:3px 0}
+.jspark i{display:block;width:100%;background:var(--ink);opacity:.75;border-radius:2px 2px 0 0}
+.aibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 0 4px}
+.aibar select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:4px 8px}
+#aiModal{position:fixed;inset:0;background:rgba(20,28,24,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+#aiModal[hidden]{display:none}
+#aiModal .box{background:var(--panel);border-radius:10px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;box-shadow:var(--shadow)}
+#aiModal h3{margin:0 0 6px}#aiModal h4{margin:14px 0 6px;font-size:13px}
+#aiModal textarea{min-height:0}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>複合課題ツボマップ新潟<small><span class="tg">〜地域を悩ます結節点（経絡秘孔）を突く〜</span><span class="ds">課題が重なる境界に、限られた資源を全投入する思考実験（生成AI活用アイディアソン PoCモック）</span></small></h1>
+    <div class="hud" aria-live="polite">
+      <div class="m"><span>残りリソース</span><b id="hBudget">100 pt</b></div>
+      <div class="m"><span>合計スコア</span><b id="hScore">0</b></div>
+      <div class="m"><span>称号</span><b class="big" id="hRank">見習い調査員</b></div>
+      <div class="m"><span>ベスト</span><b id="hBest">–</b></div>
+    </div>
+  </header>
+
+  <nav class="modes" aria-label="モード切り替え">
+    <button id="tabTsubo" aria-pressed="true">ツボマップ（課題の境界を探す）</button>
+    <button id="tabG" aria-pressed="false">ケーススタディ：奨学金とバイトの4年</button>
+    <button id="tabSado" aria-pressed="false">佐渡 特命ミッション（打ち手を回す）</button>
+    <button id="tabJ" aria-pressed="false">参考：実家じまい10年（シニア版）</button>
+  </nav>
+  <div id="viewTsubo">
+  <div class="grid">
+    <section class="mapcard" aria-label="新潟県の課題マップ">
+      <div class="tools">
+        <button class="btn small" id="btnNew">新しい地図（最初から）</button>
+        <span class="seg" role="group" aria-label="課題の割り当て方">
+          <button id="mReal" aria-pressed="true" title="佐渡の離島性、柏崎刈羽の原発立地、豪雪山間部など、公知の地域特性を定性タグとして反映">実在の地域特性</button>
+          <button id="mRand" aria-pressed="false" title="地域特性を使わず課題を無作為に割り当てる思考実験">思考実験（ランダム）</button>
+        </span>
+        <label class="chk"><input type="checkbox" id="chkHint"> ツボのヒントを見る（点数×0.9）</label>
+      </div>
+      <svg id="map" viewBox="0 0 1000 1040" role="img" aria-label="新潟県30市町村の模式地図。各市町村に課題が1つ割り当てられている"></svg>
+      <div class="cap" id="hover">地図上にカーソルを置くと、市町村と課題が表示されます。</div>
+      <div class="legend" id="legend"></div>
+      <div class="note">地図は位置関係を簡略化した模式図です（実際の境界ではありません）。人口は概数、効果の係数は概念モデルの仮置き値です。<b id="modeNote"></b></div>
+    </section>
+
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+  </div>
+  <div id="viewSado" hidden></div>
+  <div id="viewJ" hidden></div>
+  <div id="viewG" hidden></div>
+</div>
+
+<script>
+/* ===== AI連携（疎結合）: AIBridge =====
+ * アプリ本体は「プロンプトを作る」「回答の文字列を受け取って検証する」だけで、AIとの接続は"連携方式"として差し替えられます。
+ *   paste   : プロンプトをコピー → 自分のAIに貼る → 回答を貼り戻す（標準。アプリからの通信なし・APIキー不要）
+ *   runtime : Claude のアーティファクト実行環境（window.claude）がある場合だけ選べる。自動で問い合わせる
+ *   追加    : AIBridge.register('local',{label,available(){},run({title,prompt,format,note,validate}){}}) で足せる。
+ *             run は回答の文字列を validate に通した結果を返す（失敗時は throw）。
+ */
+(()=>{
+const AI={providers:{},choice:'paste',sample:null};
+function stripFence(s){s=String(s==null?'':s).trim();const m=s.match(/^```[a-zA-Z]*\n([\s\S]*?)\n?```$/);return m?m[1].trim():s}
+function parseJson(raw){const s=stripFence(raw);const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw new Error('回答の中にJSON（{ … }）が見つかりません。');return JSON.parse(s.slice(a,b+1))}
+function validateFor(format,check){return raw=>{
+  if(format==='json'){const o=parseJson(raw);if(check&&!check(o))throw new Error('期待した項目が含まれていません。依頼文のJSON形式で答えてもらってください。');return o}
+  const t=stripFence(raw);if(!t)throw new Error('回答が空です。');return t}}
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in(props||{})){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e.setAttribute(k,props[k])}kids.forEach(c=>e.append(c));return e}
+let modal=null;
+function buildModal(){
+  const m=h('div',{id:'aiModal',hidden:'',role:'dialog','aria-modal':'true','aria-labelledby':'aiTitle'});
+  const box=h('div',{class:'box'});
+  box.append(h('h3',{id:'aiTitle'}),h('p',{class:'small',id:'aiNote'}),
+    h('h4',{text:'① プロンプトをコピーする'}),h('textarea',{id:'aiPrompt',readonly:'',rows:'7','aria-label':'AIに貼り付けるプロンプト'}),
+    h('div',{class:'actions'},h('button',{class:'btn primary',id:'aiCopy',type:'button',text:'プロンプトをコピー'}),h('span',{class:'small',id:'aiCopyMsg'})),
+    h('h4',{text:'② 自分のAIに貼り付けて、回答をもらう'}),
+    h('p',{class:'small',text:'お使いのAI（ChatGPT・Claude・Gemini・組織内のAIなど）に貼り付けます。アプリからAIへ、自動で送信することはありません。'}),
+    h('h4',{text:'③ 回答をここに貼り付ける'}),h('textarea',{id:'aiAnswer',rows:'7','aria-label':'AIの回答'}),
+    h('div',{class:'err',id:'aiErr',role:'alert'}),
+    h('div',{class:'actions'},h('button',{class:'btn primary',id:'aiApply',type:'button',text:'反映する'}),h('button',{class:'btn',id:'aiCancel',type:'button',text:'閉じる'})));
+  m.append(box);document.body.append(m);return m;
+}
+function pasteRun({title,prompt,note,validate}){
+  return new Promise((resolve,reject)=>{
+    modal=modal||buildModal();const $=s=>modal.querySelector(s);
+    $('#aiTitle').textContent='AIに聞く：'+(title||'');
+    $('#aiNote').textContent=note||'プロンプトには、いま画面で入力・選択した内容が含まれます。個人情報や、公開できない情報は含めないでください。';
+    $('#aiPrompt').value=prompt;$('#aiAnswer').value='';$('#aiErr').textContent='';$('#aiCopyMsg').textContent='';
+    const prev=document.activeElement;modal.hidden=false;$('#aiCopy').focus();
+    const close=()=>{modal.hidden=true;document.removeEventListener('keydown',onKey);if(prev&&prev.focus)try{prev.focus()}catch(e){}};
+    const cancel=()=>{close();reject({code:'cancelled'})};
+    const onKey=e=>{if(e.key==='Escape')cancel()};
+    document.addEventListener('keydown',onKey);
+    $('#aiCancel').onclick=cancel;
+    $('#aiCopy').onclick=async()=>{const ta=$('#aiPrompt');try{await navigator.clipboard.writeText(ta.value);$('#aiCopyMsg').textContent='コピーしました。'}catch(e){ta.focus();ta.select();$('#aiCopyMsg').textContent='自動コピーできませんでした。選択した文面をコピーしてください。'}};
+    $('#aiApply').onclick=()=>{try{const out=validate($('#aiAnswer').value);close();resolve(out)}catch(e){$('#aiErr').textContent='読み取れませんでした：'+(e&&e.message?e.message:'形式が違います')}};
+  });
+}
+AI.providers.paste={label:'コピー＆貼り付け（標準）',available:()=>true,run:pasteRun};
+AI.providers.runtime={label:'Claude実行環境（自動）',available:()=>!!AI.sample,run:async({prompt,validate})=>{const r=await AI.sample(prompt,{cache:false});return validate(typeof r==='string'?r:(r&&r.text)||'')}};
+AI.register=(id,p)=>{AI.providers[id]=p;ui()};
+AI.ask=o=>{const p=AI.providers[AI.choice]&&AI.providers[AI.choice].available()?AI.providers[AI.choice]:AI.providers.paste;return p.run({...o,validate:validateFor(o.format,o.check)})};
+AI.mode=()=>AI.choice;
+let bar=null;
+function ui(){
+  const nav=document.querySelector('nav.modes');if(!nav)return;
+  if(!bar){bar=h('div',{class:'aibar'});nav.after(bar)}
+  bar.textContent='';
+  const ids=Object.keys(AI.providers).filter(k=>AI.providers[k].available());
+  if(!ids.includes(AI.choice))AI.choice='paste';
+  const sel=h('select',{id:'aiProvider','aria-label':'AI連携の方式'});
+  ids.forEach(k=>{const o=h('option',{value:k,text:AI.providers[k].label});if(k===AI.choice)o.selected=true;sel.append(o)});
+  sel.onchange=()=>{AI.choice=sel.value;ui()};
+  bar.append(h('b',{text:'AI連携：'}),sel,h('span',{class:'small',text:AI.choice==='paste'?'AIボタンを押すと、プロンプトが表示されます。コピーして自分のAIに貼り、回答を貼り戻します（アプリからの通信はありません）。':AI.choice==='runtime'?'Claude の実行環境から自動で問い合わせます（Claudeアカウントの利用枠を使います）。':'選んだ方式で問い合わせます。'}));
+}
+window.AIBridge=AI;ui();
+(async()=>{try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){AI.sample=s;ui()}}}catch(e){}})();
+})();
+</script>
+<script>
+(()=>{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=1000,H=1040,S=560,GS=3;
+const proj=(lat,lon)=>({x:(lon-137.5)*0.79*S,y:(38.62-lat)*S});
+
+/* ---------- データ ---------- */
+const PROBS=[
+ {k:'少子化',g:'子',c:'#e8799f',kw:'子育て'},
+ {k:'人口減少',g:'減',c:'#d9534f',kw:'定住'},
+ {k:'人材流出',g:'流',c:'#f0912a',kw:'関係人口'},
+ {k:'空き家',g:'空',c:'#d2a91b',kw:'古民家再生'},
+ {k:'シャッター街',g:'店',c:'#8fb52f',kw:'空き店舗活用'},
+ {k:'コメ生産調整',g:'米',c:'#3fae5f',kw:'田んぼ再設計'},
+ {k:'後継者不足',g:'継',c:'#1f9e8f',kw:'事業承継'},
+ {k:'伝統文化承継',g:'伝',c:'#2aa5cf',kw:'文化継承'},
+ {k:'原発',g:'原',c:'#3b7dd8',kw:'廃炉・立地転換'},
+ {k:'環境',g:'環',c:'#6a5acd',kw:'里山保全'},
+ {k:'再生エネルギー',g:'電',c:'#a45ad8',kw:'地域電力'},
+ {k:'インフラ老朽化',g:'老',c:'#8d7b68',kw:'インフラ維持'},
+ {k:'長期大型公共事業',g:'大',c:'#5f7a8a',kw:'段階整備'},
+ {k:'進学・生活費の負担',g:'学',c:'#b45309',kw:'修学支援'},
+ {k:'奨学金返済',g:'奨',c:'#be185d',kw:'返還支援'},
+ {k:'低賃金・非正規',g:'賃',c:'#65a30d',kw:'賃上げ'},
+ {k:'就職先の選択肢',g:'職',c:'#0891b2',kw:'県内就職'},
+ {k:'結婚・子育てへの不安',g:'婚',c:'#db2777',kw:'ライフプラン'}
+];
+const DEPT=['子育て支援課','企画政策課','商工労政課','建築住宅課','商工観光課','農林水産課','商工労政課','文化振興課','防災危機管理課','環境課','環境エネルギー課','土木課','土木課','教育委員会（学事担当）','しごと定住促進課','商工労政課','しごと定住促進課','こども家庭課'];/* 典型例。自治体により所管は異なる */
+const NP=PROBS.length;
+const AFF=Array.from({length:NP},()=>Array(NP).fill(0.12));
+[[0,1,.9],[0,2,.7],[1,2,.9],[1,3,.85],[3,4,.6],[4,2,.6],[4,6,.6],[5,6,.95],[5,9,.5],[5,1,.5],[6,7,.8],[7,1,.5],[7,3,.7],[7,2,.5],
+ [8,10,.8],[8,9,.6],[8,2,.4],[8,12,.5],[10,9,.7],[10,11,.5],[10,12,.5],[11,12,.8],[11,1,.5],[12,9,.5],[11,3,.4],[5,10,.4],[0,3,.4],
+ [9,7,.3],[12,1,.4],[4,1,.6],[4,7,.4],[3,2,.5],[6,2,.6],[6,3,.4],[0,6,.3],
+ [13,14,.7],[14,15,.8],[15,16,.7],[16,2,.9],[16,1,.6],[13,2,.7],[15,2,.8],[15,0,.6],[17,0,.9],[17,15,.7],[17,1,.5],[14,17,.5],[16,6,.4],[13,3,.4],[14,2,.7],[16,4,.3]].forEach(([a,b,v])=>{AFF[a][b]=AFF[b][a]=v});
+
+/* tags: U都市 R稲作 M山間・豪雪 C沿岸 I工業 K文化 N原発立地 S島 T観光 P公共事業 */
+const BOOST={
+ U:{4:3,6:1,11:1.5,0:1,2:1.5,12:1.5}, R:{5:4,6:2.5,9:1}, M:{1:2.5,3:3,7:2,11:3,0:2,10:1.5},
+ C:{10:2,9:2,11:1}, I:{2:2,6:2.5,7:1}, K:{7:4,6:1}, S:{1:3,0:3,2:3,3:2.5,11:2,10:1.5,9:2},
+ T:{9:1,10:1,3:1}, P:{12:3,11:1.5}, N:{10:1.5,9:1.5}
+};
+const BOOST2={E:{13:3,14:3,15:1.5,16:2},U:{14:1,15:2,16:2,17:1.5},M:{13:2.5,16:2,17:1.5},S:{13:3,16:2,17:1.5},I:{15:1,16:1},R:{13:1,17:1}};/* E=大学・専門学校の所在（公知の定性情報）。若者課題の出やすさは概念上の仮置き */
+for(const t in BOOST2)BOOST[t]=Object.assign(BOOST[t]||{},BOOST2[t]);
+const MU=[
+ ['新潟市',37.88,139.08,770000,'URCPE'],['長岡市',37.43,138.85,262000,'URIKE'],['三条市',37.60,138.98,93000,'UIRE'],
+ ['加茂市',37.66,139.05,25000,'IK'],['田上町',37.60,139.12,11000,'R'],['燕市',37.69,138.89,76000,'UI'],
+ ['弥彦村',37.71,138.83,7500,'KTC'],['見附市',37.52,138.92,38000,'RU'],['五泉市',37.73,139.19,49000,'RK'],
+ ['阿賀野市',37.82,139.23,39000,'R'],['新発田市',37.95,139.35,95000,'URK'],['聖籠町',38.00,139.27,13000,'RCP'],
+ ['胎内市',38.08,139.40,27000,'RCM'],['村上市',38.25,139.48,56000,'KCM'],['関川村',38.12,139.60,5000,'M'],
+ ['阿賀町',37.72,139.45,9000,'M'],['粟島浦村',38.47,139.25,300,'SC'],['出雲崎町',37.53,138.73,4000,'CK'],
+ ['柏崎市',37.35,138.58,75000,'UCNIE'],['刈羽村',37.43,138.62,4200,'NC'],['小千谷市',37.31,138.80,34000,'RKI'],
+ ['十日町市',37.12,138.77,48000,'RMK'],['津南町',37.00,138.65,8500,'MR'],['魚沼市',37.22,138.98,34000,'MR'],
+ ['南魚沼市',37.08,138.88,54000,'RMTE'],['湯沢町',36.93,138.82,7500,'MT'],['上越市',37.12,138.22,185000,'URCPE'],
+ ['妙高市',36.98,138.25,28000,'MT'],['糸魚川市',36.95,137.80,39000,'MCKP'],['佐渡市',38.02,138.37,49000,'SCKT']
+].map(([n,lat,lon,pop,tags],i)=>({i,n,lat,lon,pop,tags:tags.split(''),...proj(lat,lon),isl:n==='佐渡市'?'sado':n==='粟島浦村'?'awa':null}));
+const N=MU.length;
+const IDX=Object.fromEntries(MU.map(m=>[m.n,m.i]));
+const ML=MU.filter(m=>!m.isl).map(m=>m.i);
+
+const MAIN=[[36.93,137.60],[37.04,137.78],[37.10,137.97],[37.17,138.14],[37.24,138.28],[37.34,138.42],[37.45,138.52],[37.52,138.64],[37.58,138.74],[37.70,138.76],[37.78,138.86],[37.86,138.97],[37.95,139.07],[38.04,139.19],[38.14,139.31],[38.26,139.43],[38.38,139.53],[38.50,139.58],[38.58,139.57],[38.50,139.72],[38.36,139.74],[38.20,139.76],[38.05,139.72],[37.90,139.70],[37.75,139.66],[37.60,139.58],[37.48,139.45],[37.38,139.35],[37.25,139.35],[37.10,139.28],[36.98,139.08],[36.86,138.95],[36.78,138.82],[36.87,138.65],[36.91,138.50],[36.88,138.33],[36.90,138.15],[36.95,137.98],[36.86,137.85],[36.88,137.70]];
+const SADO=[[38.32,138.46],[38.28,138.56],[38.17,138.55],[38.08,138.57],[37.98,138.53],[37.90,138.55],[37.80,138.44],[37.82,138.30],[37.92,138.24],[38.00,138.24],[38.06,138.30],[38.15,138.38],[38.25,138.40]];
+const FERRY=[['佐渡市','新潟市',[38.05,138.53],[37.95,139.04]],['佐渡市','上越市',[37.82,138.29],[37.19,138.23]],['粟島浦村','村上市',[38.45,139.25],[38.24,139.44]]];
+
+/* 打ち手カード */
+const SOL=[
+ {n:'古民家ワーケーション拠点',addr:[3,1,2,7],cost:24,econ:7,pop:55,inb:2.5,d:'空き家を改修し、リモートワーカーや二拠点居住者の滞在拠点に。地域の祭りや手仕事とつなぐ。',
+  pilot:'空き家3棟を改修せず週末だけ貸し出し、予約率と近隣住民の反応を3か月測る。',policy:'空き家バンクと観光・移住の予算費目を跨ぐ共同の試行枠をつくる。'},
+ {n:'空き店舗チャレンジ通り',addr:[4,6,2],cost:18,econ:6,pop:30,inb:1.2,d:'シャッター街を月額固定の出店枠にして、若い担い手の「お試し継業」の場にする。',
+  pilot:'月1回、空き店舗で1日3,000円のポップアップ出店を行い、出店希望者数と来街者の増加を計る。',policy:'店舗の用途変更と短期貸しの手続きを一つの窓口で完結させる。'},
+ {n:'スマート農業シェア',addr:[5,6,9,1],cost:22,econ:9,pop:25,inb:.8,d:'ドローンやセンサーを集落で共同利用。作業を減らし、兼業・副業の若手が関われる米づくりに。',
+  pilot:'1集落でドローンと水位センサーを共同利用し、作業時間の削減と兼業参加者数を1作期で測る。',policy:'作付け調整の支援を、面積基準から地域単位の成果基準へ見直す。'},
+ {n:'酒蔵・工芸ツーリズム',addr:[7,6,2,4],cost:20,econ:8,pop:20,inb:6,d:'蔵や工房を体験型に開き、海外向けに予約を販売。収益を後継者の育成に回す。',
+  pilot:'蔵・工房の見学を1日限定のパッケージにして、海外向け予約サイトで試験販売する。',policy:'文化財の保護と体験事業化の許可を一本化した相談窓口を置く。'},
+ {n:'洋上風力・地域共益ファンド',addr:[10,9,12,11],cost:34,econ:14,pop:35,inb:1,d:'大型の再エネ事業の収益の一部を、地域のインフラ維持と環境保全に還元する仕組み。',
+  pilot:'売電収益の一部を地域に還元する仮想ファンドを設計し、住民説明会の反応で受容性を測る。',policy:'大型事業の計画段階から、住民参加と収益配分を条件にする。'},
+ {n:'廃炉・次世代産業転換ラボ',addr:[8,10,2,12],cost:32,econ:12,pop:40,inb:1.5,d:'立地地域の若手と企業で、廃炉・再エネ・データ産業への転換を長期で設計する拠点。',
+  pilot:'立地地域の若手と企業による転換アイデア会議（2日）を開き、事業化候補の数を数える。',policy:'立地地域への交付金の使い道に、人材育成と転換投資を明確に位置づける。'},
+ {n:'インフラ予知保全×官民シェア',addr:[11,12,1,9],cost:26,econ:8,pop:10,inb:.3,d:'センサーとAIで橋・道路・水道を傷む前に直す。点検を複数自治体で共同発注する。',
+  pilot:'橋1本にセンサーをつけ、点検費用と劣化予測の精度を半年間、従来方式と比べる。',policy:'点検の共同発注と、小規模な段階実装を前提にした公共事業の評価基準を設ける。'},
+ {n:'多世代子育て拠点',addr:[0,1,3,2],cost:20,econ:5,pop:70,inb:.5,d:'空き家・公民館を、子育て世帯と高齢者と移住者が一緒に使う居場所にする。',
+  pilot:'公民館を週2日だけ多世代の居場所にして、利用者の年代構成と口コミ紹介数を測る。',policy:'児童・高齢・移住の窓口と補助金を、一つの申請書にまとめる。'},
+ {n:'田んぼ環境再生×カーボンクレジット',addr:[5,9,10,6],cost:22,econ:7,pop:15,inb:.6,d:'水管理の工夫で温室効果ガスを減らし、環境配慮米として売る。営農型の再エネも組み合わせる。',
+  pilot:'中干し期間の延長を5戸で試し、削減量とお米の付加価値の差を1作期で測る。',policy:'環境配慮米の認証と補助を県で統一し、手続きを簡素にする。'},
+ {n:'段階実装・小さな公共事業',addr:[12,11,4,3],cost:16,econ:5,pop:12,inb:.5,d:'大規模整備の一部を仮設や社会実験として先に試し、使われ方を見てから本格整備する。',
+  pilot:'整備予定の通りの一部を仮設広場にして6か月試し、歩行者数と店舗売上を計る。',policy:'計画段階で小規模実証を挟むことを、標準の手順にする。'},
+ {n:'地域留学・オンライン校',addr:[0,2,7,1],cost:18,econ:4,pop:50,inb:1,d:'県外の子どもが短期で地域に学びに来る。伝統文化を教材に、再訪と移住の入口にする。',
+  pilot:'夏休み2週間の地域留学を10人で行い、再訪・移住の意向を追跡する。',policy:'県外の子どもの受け入れにおける学籍・住民票の扱いに、柔軟な特例を設ける。'},
+ {n:'雪国長期滞在（雪×ワーケーション）',addr:[1,3,9,2],cost:24,econ:8,pop:35,inb:7,d:'豪雪地の空き家を冬季の長期滞在向けに。除雪を滞在者も含めた共助のしくみに変える。',
+  pilot:'空き家をシーズン貸しして、海外から1か月滞在する5組を受け入れ、除雪共助の参加率を見る。',policy:'除雪などの共助を、滞在者を含めて運営できるよう制度を更新する。'},
+ {n:'地域エネルギー会社（小水力・雪氷）',addr:[10,9,11,6],cost:26,econ:9,pop:20,inb:.8,d:'小水力や雪氷冷熱で地域の電力会社を立ち上げ、利益を担い手の育成と施設の維持に使う。',
+  pilot:'小水力の可能性調査を住民と共同で行い、発電可能量と出資意向を確認する。',policy:'地域電力会社への出資・参入手続きを、自治体が支援する枠組みをつくる。'},
+ {n:'越境マルシェ・食ブランド',addr:[5,4,7,6],cost:18,econ:8,pop:15,inb:4,d:'お米・酒・工芸のセットを県外や海外に直接販売。商店街の空き店舗を拠点にする。',
+  pilot:'お米と酒のセットを限定100セットで県外・海外向けに試験販売する。',policy:'農産物の直接販売に関わる表示や手続きを、一元的に支援する窓口をつくる。'},
+ {n:'奨学金返還支援付き 県内企業マップ',addr:[14,15,16,2],cost:20,econ:7,pop:45,inb:.3,d:'県の返還支援（令和9年度開始・企業向け）に参加する県内企業を、学生が探せる一覧にして、大学の就職相談とつなぐ。',
+  pilot:'県内の中小企業3社に協力を頼み、返還支援の有無と初任給を並べた求人票を、大学1校の就職相談で配って反応を見る。',policy:'県の返還支援に参加する企業の情報を、大学・専門学校の窓口に共有する仕組みを置く。'},
+ {n:'地域企業の有給インターン（バイト置換）',addr:[15,16,2,6],cost:18,econ:6,pop:40,inb:.2,d:'夜間・休日のアルバイトの一部を、時給つきの地域企業インターンに置き換える。収入と就職先の情報を同時に得る。',
+  pilot:'学生10人が週1回・半年、時給つきで県内企業の仕事に参加し、収入と就職意向の変化を聞き取る。',policy:'インターン報酬を学生の収入としてどう扱うかを、大学と企業で整理する。'},
+ {n:'大学・専門学校の学生支援ワンストップ',addr:[13,14,17,15],cost:16,econ:3,pop:25,inb:0,d:'奨学金の返還、授業料の支援、生活相談を、1つの窓口で案内し、相談の順番まで一緒に決める。',
+  pilot:'大学1校で、昼休みと夜間のオンライン相談枠を1か月だけ追加し、相談件数と待ち時間を数える。',policy:'大学・県・市の支援制度を、学生向けに1枚の案内に統合する。'},
+ {n:'空き家下宿・学生シェアハウス',addr:[13,3,1,14],cost:22,econ:5,pop:50,inb:.5,d:'空き家を学生向けの下宿に改修し、家賃を抑え、地域の見守りを役割にする。県外進学ではなく、県内進学の選択肢を厚くする。',
+  pilot:'空き家1棟を学生2〜3人の下宿として半年試し、家賃の負担と近隣の反応を測る。',policy:'空き家バンクと学生の住まい支援を、1つの申請書にまとめる。'},
+ {n:'若者のライフプラン相談×賃上げ連携',addr:[17,15,0,1],cost:20,econ:6,pop:60,inb:.2,d:'就職・結婚・子育ての見通しを、収入と住まいと一緒に学生が相談できる場を、県内企業の賃上げの取り組みと連携して作る。',
+  pilot:'学生と若手社会人の座談会を2回開き、不安の内容を分類し、企業側の取り組みと照らし合わせる。',policy:'若者の不安の内容を、県の人口対策の会議で定期的に報告する。'}
+];
+const PRESETS={bal:{n:'バランス',w:[1,1,1,1]},pop:{n:'人口重視',w:[.6,2,.6,.6]},eco:{n:'経済重視',w:[2,.6,1,.6]},tour:{n:'観光重視',w:[.6,.6,.6,2]}};
+const MAXAREAS=3, BUDGET0=100, MINCOST=Math.min(...SOL.map(s=>s.cost));
+const RANKS=[[0,'見習い調査員'],[50,'町づくり係'],[100,'ツボ師'],[150,'越後の軍師']];
+const PRESET_NAMES=[
+ {need:[3,2,7],name:'古民家再生＋リモートワーク人材誘致ゾーン'},
+ {need:[4,2,6],name:'空き店舗×継業チャレンジ通り'},
+ {need:[5,6,9],name:'田んぼの守り手×環境配慮米ブランド圏'},
+ {need:[8,10,2],name:'原発立地の次世代エネルギー人材ラボ'},
+ {need:[11,12],name:'老朽インフラ段階更新リビングラボ'},
+ {need:[0,1,3],name:'多世代シェア住宅・子育て定住ベルト'},
+ {need:[7,6],name:'工芸の継業と文化ツーリズム回廊'},
+ {need:[10,9,5],name:'営農型エネルギー田園地帯'},
+ {need:[1,2,3],name:'ワーケーション移住お試し圏'},
+ {need:[14,15,16],name:'奨学金返済×県内就職の橋渡しゾーン'},
+ {need:[13,3],name:'空き家下宿×進学費軽減圏'},
+ {need:[15,2,16],name:'若者の賃金と県内就職を同時に見る圏'},
+ {need:[17,0,15],name:'若者の暮らし×子育て不安のゾーン'}
+];
+
+/* ---------- 状態 ---------- */
+const G={seed:7,realistic:true,hint:false,assign:[],stage:'draw',circle:null,an:null,areas:[],budget:BUDGET0,total:0,
+  name:'',picks:[],preset:'bal',cur:null,aiNames:[],aiHyp:'',aiBusy:false,memoAI:'',best:0};
+const AI=window.AIBridge;
+try{G.best=+localStorage.getItem('tsubo-best')||0}catch(e){}
+
+/* ---------- 幾何 ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function chaikin(pts,n){for(let k=0;k<n;k++){const o=[];for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];o.push({x:.75*p.x+.25*q.x,y:.75*p.y+.25*q.y},{x:.25*p.x+.75*q.x,y:.25*p.y+.75*q.y})}pts=o}return pts}
+const toPath=pts=>'M'+pts.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
+function clipHalf(poly,a,b){
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,nx=b.x-a.x,ny=b.y-a.y,f=p=>(p.x-mx)*nx+(p.y-my)*ny,out=[];
+  for(let i=0;i<poly.length;i++){const c=poly[i],n=poly[(i+1)%poly.length],fc=f(c),fn=f(n);
+    if(fc<=0)out.push(c);
+    if((fc<0&&fn>0)||(fc>0&&fn<0)){const t=fc/(fc-fn);out.push({x:c.x+(n.x-c.x)*t,y:c.y+(n.y-c.y)*t})}}
+  return out;
+}
+const mainPoly=chaikin(MAIN.map(([a,b])=>proj(a,b)),3);
+const sadoPoly=chaikin(SADO.map(([a,b])=>proj(a,b)),3);
+const awaC=proj(38.47,139.25),AWA_RX=15,AWA_RY=21;
+
+const GW=Math.ceil(W/GS),GH=Math.ceil(H/GS);
+const grid=new Int16Array(GW*GH).fill(-1);
+const pix=new Int32Array(N),sx=new Float64Array(N),sy=new Float64Array(N);
+let TOTALPX=0;
+const EDGES=[],NB=Array.from({length:N},()=>new Set());
+const HOT=[];
+const POLY=[];
+(function buildGeometry(){
+  const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;
+  const cx=cv.getContext('2d',{willReadFrequently:true});
+  const mask=draw=>{cx.clearRect(0,0,GW,GH);cx.fillStyle='#000';cx.beginPath();draw();cx.fill();const d=cx.getImageData(0,0,GW,GH).data;const m=new Uint8Array(GW*GH);for(let i=0;i<m.length;i++)m[i]=d[i*4+3]>127?1:0;return m};
+  const polyDraw=poly=>()=>poly.forEach((p,i)=>i?cx.lineTo(p.x/GS,p.y/GS):cx.moveTo(p.x/GS,p.y/GS));
+  const mMain=mask(polyDraw(mainPoly)),mSado=mask(polyDraw(sadoPoly)),mAwa=mask(()=>cx.ellipse(awaC.x/GS,awaC.y/GS,AWA_RX/GS,AWA_RY/GS,0,0,Math.PI*2));
+  const sado=IDX['佐渡市'],awa=IDX['粟島浦村'];
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const k=y*GW+x;let id=-1;
+    if(mAwa[k])id=awa;else if(mSado[k])id=sado;else if(mMain[k]){
+      const px=(x+.5)*GS,py=(y+.5)*GS;let bd=1e18;
+      for(const j of ML){const dx=px-MU[j].x,dy=py-MU[j].y,d=dx*dx+dy*dy;if(d<bd){bd=d;id=j}}}
+    grid[k]=id;
+    if(id>=0){pix[id]++;sx[id]+=(x+.5)*GS;sy[id]+=(y+.5)*GS;TOTALPX++}
+  }
+  MU.forEach(m=>{if(pix[m.i]){m.cx=sx[m.i]/pix[m.i];m.cy=sy[m.i]/pix[m.i]}else{m.cx=m.x;m.cy=m.y}});
+  const em=new Map();
+  const addE=(a,b,px,py)=>{if(a<0||b<0||a===b)return;const key=a<b?a*64+b:b*64+a;let e=em.get(key);if(!e){e={a:Math.min(a,b),b:Math.max(a,b),pts:[],v:false};em.set(key,e)}e.pts.push([px,py])};
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const a=grid[y*GW+x];
+    if(x+1<GW)addE(a,grid[y*GW+x+1],(x+1)*GS,(y+.5)*GS);
+    if(y+1<GH)addE(a,grid[(y+1)*GW+x],(x+.5)*GS,(y+1)*GS);
+  }
+  em.forEach(e=>{if(e.pts.length>=3)EDGES.push(e)});
+  FERRY.forEach(([an,bn,p,q])=>{const A=proj(...p),B=proj(...q),pts=[];for(let t=0;t<=8;t++)pts.push([A.x+(B.x-A.x)*t/8,A.y+(B.y-A.y)*t/8]);EDGES.push({a:IDX[an],b:IDX[bn],pts,v:true})});
+  EDGES.forEach(e=>{NB[e.a].add(e.b);NB[e.b].add(e.a)});
+  const hm=new Map();
+  for(let y=0;y<GH-1;y++)for(let x=0;x<GW-1;x++){
+    const ids=[grid[y*GW+x],grid[y*GW+x+1],grid[(y+1)*GW+x],grid[(y+1)*GW+x+1]];
+    if(ids.some(v=>v<0))continue;const u=[...new Set(ids)];if(u.length<3)continue;
+    u.sort((a,b)=>a-b);const key=u.join('-');let h=hm.get(key);if(!h){h={ids:u,x:0,y:0,c:0};hm.set(key,h)}
+    h.x+=(x+1)*GS;h.y+=(y+1)*GS;h.c++;
+  }
+  hm.forEach(h=>{h.x/=h.c;h.y/=h.c;HOT.push(h)});
+  const box=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+  MU.forEach(m=>{
+    if(m.isl==='sado'){POLY[m.i]=toPath(sadoPoly)}
+    else if(m.isl==='awa'){POLY[m.i]=`M${awaC.x-AWA_RX} ${awaC.y}a${AWA_RX} ${AWA_RY} 0 1 0 ${AWA_RX*2} 0a${AWA_RX} ${AWA_RY} 0 1 0 ${-AWA_RX*2} 0Z`}
+    else{let poly=box;for(const j of ML){if(j!==m.i)poly=clipHalf(poly,m,MU[j])}POLY[m.i]=toPath(poly)}
+  });
+})();
+
+/* ---------- 課題の割り当て ---------- */
+function generate(){
+  const rnd=mulberry32(G.seed*7919+13),order=[...Array(N).keys()];
+  for(let i=N-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  const as=Array(N).fill(-1);
+  for(const i of order){
+    const m=MU[i];
+    const w=PROBS.map((_,p)=>{
+      if(!G.realistic)return 1;
+      if(p===8)return m.tags.includes('N')?40:0;
+      let v=.35;for(const t of m.tags)v+=(BOOST[t]&&BOOST[t][p])||0;return v;
+    });
+    for(const j of NB[i])if(as[j]>=0)w[as[j]]*=.25;
+    let tot=w.reduce((a,b)=>a+b,0),r=rnd()*tot,pick=0;
+    for(let p=0;p<NP;p++){r-=w[p];if(r<=0){pick=p;break}}
+    as[i]=pick;
+  }
+  G.assign=as;
+}
+
+/* ---------- 円の解析 ---------- */
+function analyze(cx,cy,r){
+  const r2=r*r,cnt=new Int32Array(N);let landPx=0;
+  const x0=Math.max(0,Math.floor((cx-r)/GS)),x1=Math.min(GW-1,Math.ceil((cx+r)/GS)),y0=Math.max(0,Math.floor((cy-r)/GS)),y1=Math.min(GH-1,Math.ceil((cy+r)/GS));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const dx=(x+.5)*GS-cx,dy=(y+.5)*GS-cy;
+    if(dx*dx+dy*dy<=r2){const id=grid[y*GW+x];if(id>=0){cnt[id]++;landPx++}}
+  }
+  const f=new Float64Array(N),incl=[],inSet=new Set();
+  for(let i=0;i<N;i++){f[i]=pix[i]?cnt[i]/pix[i]:0;if(f[i]>=.18){incl.push(i);inSet.add(i)}}
+  const presence=Array(NP).fill(0);
+  incl.forEach(i=>{const p=G.assign[i];presence[p]=Math.min(1,presence[p]+Math.min(1,f[i]*1.25))});
+  const K=presence.filter(v=>v>0).length;
+  const edges=[];let X=0;
+  for(const e of EDGES){
+    if(!inSet.has(e.a)||!inSet.has(e.b))continue;
+    const pa=G.assign[e.a],pb=G.assign[e.b];if(pa===pb)continue;
+    let c=0;for(const q of e.pts){const dx=q[0]-cx,dy=q[1]-cy;if(dx*dx+dy*dy<=r2)c++}
+    const w=c/e.pts.length;if(w<.12)continue;
+    const aff=AFF[pa][pb];X+=w*aff;edges.push({e,w,aff,pa,pb});
+  }
+  const hot=HOT.filter(h=>{const dx=h.x-cx,dy=h.y-cy;if(dx*dx+dy*dy>r2)return false;return new Set(h.ids.map(i=>G.assign[i])).size>=3});
+  const landFrac=landPx/TOTALPX;
+  let Pc=0;incl.forEach(i=>{Pc+=Math.min(1,f[i])*MU[i].pop});
+  let R=100*(1-Math.exp(-(X+.35*hot.length+.2*Math.max(0,K-1))/5));
+  let pen=1;if(landFrac>.30)pen=Math.max(.45,1-(landFrac-.30)*1.6);
+  R=Math.round(R*pen);
+  return {cx,cy,r,f,incl,presence,K,edges,hot,X,R,pen,landFrac,Pc};
+}
+
+/* ---------- 影響評価（概念モデル） ---------- */
+const reachOf=P=>Math.min(3,Math.sqrt(Math.max(P,500)/50000));
+function ffit(fit){return fit<1?.2+.8*fit:1+.75*Math.pow(fit-1,1.15)}
+function solEffect(s,reach,fit){
+  const k=ffit(fit)*Math.min(1.2,.55+.45*(s.cost/(14*Math.max(reach,.2))))*reach;
+  return {econ:s.econ*k,pop:s.pop*k,inb:s.inb*k};
+}
+function indexT(econ,pop,tax,inb,preset){
+  const w=PRESETS[preset].w,t=[econ/25,pop/350,tax/2.5,inb/8],sw=w.reduce((a,b)=>a+b,0);
+  return t.reduce((a,v,i)=>a+w[i]*v,0)*4/sw;
+}
+const IIof=T=>100*(1-Math.exp(-T/9));
+function evaluate(an,picks,preset){
+  const reach=reachOf(an.Pc);let econ=0,pop=0,inb=0;const union=new Set(),details=[];
+  for(const id of picks){const s=SOL[id],fit=s.addr.reduce((a,p)=>a+an.presence[p],0),e=solEffect(s,reach,fit);
+    econ+=e.econ;pop+=e.pop;inb+=e.inb;s.addr.forEach(p=>{if(an.presence[p]>0)union.add(p)});details.push({s,fit,e})}
+  const tot=an.presence.reduce((a,b)=>a+b,0);let cv=0;union.forEach(p=>cv+=an.presence[p]);
+  const cov=tot?cv/tot:0,pm=.75+.5*cov;econ*=pm;pop*=pm;inb*=pm;
+  const tax=econ*.07+pop*.0012,T=indexT(econ,pop,tax,inb,preset);
+  return {econ,pop,inb,tax,T,II:IIof(T),cov,reach,details};
+}
+function baseline(an,n,preset){
+  const cand=[];
+  an.incl.forEach(i=>{const reach=reachOf(MU[i].pop*Math.min(1,an.f[i]));
+    SOL.forEach((s,si)=>{const e=solEffect(s,reach,s.addr.includes(G.assign[i])?1:0),tax=e.econ*.07+e.pop*.0012;
+      cand.push({i,si,e,tax,T:indexT(e.econ,e.pop,tax,e.inb,preset)})})});
+  cand.sort((a,b)=>b.T-a.T);const usedC=new Set(),usedS=new Set(),pick=[];
+  for(const c of cand){if(pick.length>=n)break;if(usedC.has(c.i)||usedS.has(c.si))continue;usedC.add(c.i);usedS.add(c.si);pick.push(c)}
+  let econ=0,pop=0,inb=0;pick.forEach(c=>{econ+=c.e.econ;pop+=c.e.pop;inb+=c.e.inb});
+  const tax=econ*.07+pop*.0012,T=indexT(econ,pop,tax,inb,preset);
+  return {econ,pop,inb,tax,T,II:IIof(T)};
+}
+
+/* ---------- 名前の候補 ---------- */
+function presentList(an){return an.presence.map((v,p)=>[p,v]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function topMuni(an){let b=-1,bv=0;an.incl.forEach(i=>{const v=an.f[i]*Math.sqrt(MU[i].pop+1000);if(v>bv){bv=v;b=i}});return b>=0?MU[b].n.replace(/[市町村]$/,''):''}
+function suggestNames(an){
+  const ps=presentList(an),set=new Set(ps),out=[];
+  PRESET_NAMES.forEach(x=>{if(x.need.every(p=>set.has(p)))out.push(x.name)});
+  const kws=ps.slice(0,3).map(p=>PROBS[p].kw);
+  if(kws.length>=2){out.push(kws.join('×')+(kws.length>2?'の結節回廊':'連携ゾーン'));out.push(topMuni(an)+'圏：'+kws.slice(0,2).join('×'))}
+  return [...new Set(out)].slice(0,4);
+}
+function nameMult(name,an){
+  const ps=presentList(an);let hit=0;
+  ps.forEach(p=>{if(name.includes(PROBS[p].kw)||name.includes(PROBS[p].k)||name.includes(PROBS[p].k.slice(0,2)))hit++});
+  return 1+.05*Math.min(3,hit);
+}
+
+/* ---------- 描画: 地図 ---------- */
+const svg=$('#map');
+let cellEls=[],badgeEls=[];
+function buildMap(){
+  let h=`<defs><clipPath id="landClip"><path d="${toPath(mainPoly)}"/></clipPath></defs>`;
+  h+=`<rect class="sea" x="0" y="0" width="${W}" height="${H}"/>`;
+  h+=`<text class="seatxt" x="70" y="120">日　本　海</text>`;
+  EDGES.filter(e=>e.v).forEach(e=>{const p=e.pts[0],q=e.pts[e.pts.length-1];h+=`<path class="ferry" d="M${p[0].toFixed(0)} ${p[1].toFixed(0)}L${q[0].toFixed(0)} ${q[1].toFixed(0)}"/>`});
+  h+=`<path class="landbase" d="${toPath(mainPoly)}"/><path class="landbase" d="${toPath(sadoPoly)}"/>`;
+  h+=`<g clip-path="url(#landClip)">`+ML.map(i=>`<path class="cell" data-i="${i}" d="${POLY[i]}"/>`).join('')+`</g>`;
+  MU.filter(m=>m.isl).forEach(m=>{h+=`<path class="cell" data-i="${m.i}" d="${POLY[m.i]}"/>`});
+  h+=`<path class="coast" d="${toPath(mainPoly)}"/><path class="coast" d="${toPath(sadoPoly)}"/><ellipse class="coast" cx="${awaC.x}" cy="${awaC.y}" rx="${AWA_RX}" ry="${AWA_RY}"/>`;
+  MU.forEach(m=>{
+    const area=pix[m.i]*GS*GS,r=area>=1800?13:9;
+    h+=`<g class="bdg" data-b="${m.i}" transform="translate(${m.cx.toFixed(1)} ${m.cy.toFixed(1)})"><circle r="${r}"/><text font-size="${r+2}">×</text></g>`;
+    if(area>=3600)h+=`<text class="lbl" x="${m.cx.toFixed(1)}" y="${(m.cy+r+17).toFixed(1)}">${m.n}</text>`;
+  });
+  h+=`<g id="ov"></g>`;
+  svg.innerHTML=h;
+  cellEls=[...svg.querySelectorAll('.cell')].reduce((a,el)=>{a[+el.dataset.i]=el;return a},[]);
+  badgeEls=[...svg.querySelectorAll('.bdg')].reduce((a,el)=>{a[+el.dataset.b]=el;return a},[]);
+}
+function paintCells(){
+  MU.forEach(m=>{const p=PROBS[G.assign[m.i]];cellEls[m.i].style.fill=p.c;
+    const b=badgeEls[m.i];b.firstChild.style.fill=p.c;b.lastChild.textContent=p.g});
+  const cnt=Array(NP).fill(0);G.assign.forEach(p=>cnt[p]++);
+  const pres=G.an?new Set(presentList(G.an)):new Set();
+  $('#legend').innerHTML=PROBS.map((p,i)=>`<span class="chip ${G.an?(pres.has(i)?'on':'off'):''}" style="--c:${p.c}"><b>${p.g}</b>${p.k}<small>&nbsp;${cnt[i]}</small></span>`).join('');
+}
+function drawOverlay(){
+  const ov=$('#ov');let h='';
+  G.areas.forEach(a=>{h+=`<circle class="past" cx="${a.circle.cx}" cy="${a.circle.cy}" r="${a.circle.r}"/><text class="pastlbl" x="${a.circle.cx}" y="${a.circle.cy-a.circle.r-8}">${esc(a.name)}</text>`});
+  const an=G.an,inSet=new Set(an?an.incl:[]);
+  if(G.hint){HOT.forEach(hh=>{if(new Set(hh.ids.map(i=>G.assign[i])).size>=3)h+=`<circle class="hint" cx="${hh.x}" cy="${hh.y}" r="13"/>`})}
+  if(an&&G.stage!=='memo'){
+    h+=`<circle class="ring" cx="${an.cx}" cy="${an.cy}" r="${an.r}"/>`;
+    let d='';an.edges.forEach(x=>x.e.pts.forEach(q=>{const dx=q[0]-an.cx,dy=q[1]-an.cy;if(dx*dx+dy*dy<=an.r*an.r)d+=`M${q[0].toFixed(0)} ${q[1].toFixed(0)}h0`}));
+    if(d)h+=`<path class="bdot" d="${d}"/>`;
+    an.hot.forEach(hh=>{h+=`<circle class="hotring" cx="${hh.x}" cy="${hh.y}" r="10"/><circle class="hot" cx="${hh.x}" cy="${hh.y}" r="7"/>`});
+  }
+  ov.innerHTML=h;
+  svg.classList.toggle('has-circle',!!an&&G.stage!=='memo');
+  cellEls.forEach((el,i)=>el.classList.toggle('in',inSet.has(i)));
+}
+
+/* ---------- 描画: HUD ---------- */
+function rankOf(t){let r=RANKS[0][1];RANKS.forEach(([v,n])=>{if(t>=v)r=n});return r}
+function hud(){
+  $('#hBudget').textContent=G.budget+' pt';$('#hScore').textContent=Math.round(G.total);
+  $('#hRank').textContent=rankOf(G.total);$('#hBest').textContent=G.best?Math.round(G.best):'–';
+  $('#mReal').setAttribute('aria-pressed',G.realistic);$('#mRand').setAttribute('aria-pressed',!G.realistic);
+  const mn=$('#modeNote');if(mn)mn.textContent=G.realistic?' 【実在モード】課題の割り当ては公知の地域特性（定性）に基づきます。統計値（人口動態・空き家率など）は未取り込みです。':' 【思考実験モード】課題を無作為に割り当てています。現実の診断ではなく、発想の訓練として使ってください。';
+}
+
+/* ---------- 描画: パネル ---------- */
+const panel=$('#panel');
+const chip=(p,cls='')=>`<span class="chip ${cls}" style="--c:${PROBS[p].c}"><b>${PROBS[p].g}</b>${PROBS[p].k}</span>`;
+const STEPS=['囲む','命名','打ち手','結果'];
+function stepsBar(cur){return `<div class="steps">${STEPS.map((s,i)=>`<span class="${i===cur?'cur':i<cur?'done':''}">${i+1} ${s}</span>`).join('')}</div>`}
+const fmt=(v,d=0)=>(v<0?'-':'')+Math.abs(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function render(){
+  hud();
+  if(G.stage==='draw')panel.innerHTML=stageDraw();
+  else if(G.stage==='name')panel.innerHTML=stageName();
+  else if(G.stage==='pick')panel.innerHTML=stagePick();
+  else if(G.stage==='result')panel.innerHTML=stageResult();
+  else panel.innerHTML=stageMemo();
+  if(G.stage==='draw')renderAnalysis();
+  paintCells();drawOverlay();
+}
+function stageDraw(){
+  return `${stepsBar(0)}<h2>課題が重なる「ツボ」を円で囲む</h2>
+  <p class="lead">${G.areas.length?`${G.areas.length}領域を決定済み。`:''}地図の上でドラッグして円を描きます。異なる課題が接する<b>境界線</b>をなるべく多く含め、広げすぎない領域が高得点です。</p>
+  ${G.circle?`<label class="small" for="rad">半径の微調整</label><input id="rad" type="range" min="30" max="330" value="${Math.round(G.circle.r)}">`:''}
+  <div id="ana"></div>
+  <div class="actions"><button class="btn primary" data-act="toName" id="commit" disabled>この領域に決める</button>
+  ${G.circle?`<button class="btn" data-act="clear">囲み直す</button>`:''}
+  ${G.areas.length?`<button class="btn" data-act="memo">ここで提言書へ</button>`:''}</div>
+  ${notes()}`;
+}
+function notes(){return `<details><summary>このツールの考え方</summary><ul>
+<li>個別課題の最適解を探すのではなく、複数の課題が接する<b>境界領域</b>に、限られた資源（${BUDGET0}pt）を集中させる思考実験です。</li>
+<li>得点＝<b>複合リアリティ</b>（その組み合わせが現実に起こり得るか）×<b>活性化指数</b>（打ち手の効果）。ツボを見つけるほど、そこに合う打ち手を選ぶほど伸びます。</li>
+<li>各打ち手は「単一課題・単一自治体」に投入した場合（局所最適）と比較され、境界投入の優位がわかります。</li>
+<li>係数はすべて仮置きの概念モデルです。実際の検討では、地域のデータで置き換えます。</li></ul></details>`}
+function renderAnalysis(){
+  const box=$('#ana');if(!box)return;const an=G.an,btn=$('#commit');
+  if(!an){
+    box.innerHTML=`<ul class="howto"><li><i>1</i><span>地図の好きな場所からドラッグして円を描く（色と文字＝その市町村の主な課題）</span></li>
+    <li><i>2</i><span>境界線が重なる場所（赤い点＝3つ以上の課題が交わるツボ）を探す</span></li>
+    <li><i>3</i><span>領域に名前をつけ、打ち手を選んで効果をシミュレーションする</span></li></ul>`;
+    if(btn)btn.disabled=true;return;
+  }
+  const ps=presentList(an),R=an.R;
+  const names=an.incl.map(i=>MU[i].n).join('・');
+  let verdict;
+  if(an.K<2)verdict='課題が1種類だけです。別の課題が接する境界をまたぐように円を動かしてみましょう。';
+  else if(an.pen<1)verdict='広げすぎです。資源が薄まり、「ツボ」がぼやけています。円を小さくしてみましょう。';
+  else if(R<30)verdict='課題のつながりが薄い領域です。互いに関係の深い課題どうしが接する場所を探しましょう。';
+  else if(R<55)verdict='課題が重なり始めています。境界や3課題の交点を取り込むと伸びます。';
+  else if(R<78)verdict='現実味のある複合領域です。命名と打ち手で、さらに点数を伸ばせます。';
+  else verdict='まさにツボを捉えています。この組み合わせは、現場でも実際に絡み合っている可能性が高い領域です。';
+  box.innerHTML=`<div class="meter"><div class="t"><span>複合リアリティ</span><b>${R} / 100</b></div><div class="track"><i style="width:${R}%"></i></div></div>
+  <div class="kv"><div><span>重なる課題</span><b>${an.K}</b></div><div><span>異課題の境界</span><b>${an.edges.length}</b></div><div><span>ツボ（3課題の交点）</span><b>${an.hot.length}</b></div></div>
+  <div class="row">${ps.map(p=>chip(p)).join('')||'<span class="small">（陸地を含めてください）</span>'}</div>
+  <div class="small">含まれる市町村：${esc(names)||'なし'}　／　対象人口 約${fmt(Math.round(an.Pc/100)*100)}人、県土の${Math.round(an.landFrac*100)}%</div>
+  <div class="verdict">${verdict}</div>`;
+  if(btn)btn.disabled=!(an.K>=2&&an.edges.length>=1);
+}
+
+function stageName(){
+  const an=G.an,ps=presentList(an),sg=suggestNames(an);
+  return `${stepsBar(1)}<h2>この領域に名前をつける</h2>
+  <p class="lead">複合した課題に名前をつけることは、見落とされていた問題の「発見」です。課題の掛け合わせが伝わる名前ほど、補正点が入ります。</p>
+  <div class="row">${ps.map(p=>chip(p)).join('')}</div>
+  <label class="small" for="nm">領域の名前</label>
+  <input type="text" id="nm" maxlength="40" value="${esc(G.name)}" placeholder="例：古民家再生＋リモートワーク人材誘致ゾーン">
+  <h3>ルールによる候補</h3>
+  <div class="sug" id="sug">${sg.map(s=>`<button data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+  <h3>生成AI（任意）</h3><button class="btn small" data-act="ai" id="aiBtn" ${G.aiBusy?'disabled':''}>${G.aiBusy?'AIの回答待ち…':'AIに名前案と仮説を聞く'}</button>
+  <div id="aiOut">${aiOutHtml()}</div>
+  <div class="actions"><button class="btn primary" data-act="toPick" id="toPick" ${G.name.trim()?'':'disabled'}>打ち手を選ぶ</button><button class="btn" data-act="backDraw">囲み直す</button></div>`;
+}
+function aiOutHtml(){
+  if(!G.aiNames.length&&!G.aiHyp)return '';
+  return `<div class="ai">${G.aiNames.length?`<div class="sug">${G.aiNames.map(s=>`<button data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
+  ${G.aiHyp?`<p><b>AIの仮説：</b>${esc(G.aiHyp)}</p>`:''}</div>`;
+}
+
+function stagePick(){
+  const an=G.an,cost=G.picks.reduce((a,i)=>a+SOL[i].cost,0),rest=G.budget-cost;
+  const order=SOL.map((s,i)=>i);
+  return `${stepsBar(2)}<h2>打ち手を選ぶ（最大3つ）</h2>
+  <p class="lead">「${esc(G.name)}」に効く打ち手を選びます。カード右の色のついた課題が、この領域に実在する課題です。多くを同時に解けるものほど効果が大きくなります。</p>
+  <div class="small">評価の重視軸</div>
+  <span class="seg" role="group" aria-label="評価の重視軸">${Object.entries(PRESETS).map(([k,v])=>`<button data-act="preset" data-v="${k}" aria-pressed="${G.preset===k}">${v.n}</button>`).join('')}</span>
+  <div class="cards">${order.map(i=>{const s=SOL[i],on=G.picks.includes(i),dis=!on&&(G.picks.length>=3||s.cost>rest);
+    const fit=s.addr.filter(p=>an.presence[p]>0).length;
+    return `<button class="sol" data-act="pick" data-v="${i}" aria-pressed="${on}" ${dis?'disabled':''}>
+    <span class="h"><b>${esc(s.n)}</b><span class="cost">${s.cost} pt</span></span>
+    <p>${esc(s.d)}</p>
+    <span class="row">${s.addr.map(p=>chip(p,an.presence[p]>0?'on':'off')).join('')}</span>
+    <span class="fit">この領域との適合 <span class="dots">${'●'.repeat(fit)}${'○'.repeat(4-fit)}</span></span></button>`}).join('')}</div>
+  <div class="budget"><span>選択 ${G.picks.length}/3　使用 <b>${cost}</b> pt／残り <b>${rest}</b> pt</span>
+  <span><button class="btn" data-act="backName">戻る</button> <button class="btn primary" data-act="run" ${G.picks.length?'':'disabled'}>シミュレーション実行</button></span></div>`;
+}
+
+function barRow(label,a,b,f){const mx=Math.max(a,b,1e-9);
+  return `<div class="brow"><div class="bl">${label}</div><div class="bars"><div class="bar" style="width:${(a/mx*100).toFixed(1)}%"><span>${f(a)}</span></div><div class="bar b" style="width:${(b/mx*100).toFixed(1)}%"><span>${f(b)}</span></div></div></div>`}
+function stageResult(){
+  const a=G.areas[G.areas.length-1],r=a.res,b=a.base,an=a.an;
+  const canNext=G.areas.length<MAXAREAS&&G.budget>=MINCOST;
+  const ratio=b.T>0?r.T/b.T:0;
+  return `${stepsBar(3)}<h2>${esc(a.name)}</h2>
+  <div class="score"><span class="n stamp">${Math.round(a.score)}</span><span class="small">点（この領域）　目安 ${Math.round(a.score*.75)}〜${Math.round(a.score*1.25)}（係数の不確かさ±25%を見込む）</span></div>
+  <div class="formula">複合リアリティ ${an.R} × 活性化指数 ${r.II.toFixed(0)} ÷ 100 × 命名補正 ${a.nm.toFixed(2)}${G.hint?' × ヒント使用 0.9':''}</div>
+  <h3>10年後の試算（概念モデル）</h3>
+  <div class="key"><span><i></i>境界に全投入</span><span><i class="b"></i>局所最適（単一課題・単一自治体）</span></div>
+  ${barRow('経済効果',r.econ,b.econ,v=>fmt(v,1)+'億円/年')}
+  ${barRow('人口増加',r.pop,b.pop,v=>'+'+fmt(v)+'人')}
+  ${barRow('税収増加',r.tax,b.tax,v=>fmt(v,2)+'億円/年')}
+  ${barRow('インバウンド',r.inb,b.inb,v=>fmt(v,1)+'億円/年')}
+  <p>活性化指数 <b>${r.II.toFixed(0)}</b>（局所最適 ${b.II.toFixed(0)}）　<span class="ratio">${ratio>=1?'×'+ratio.toFixed(1):'×'+ratio.toFixed(2)}</span></p>
+  <div class="verdict">${ratio>=1.5?'境界に投入する効果が、個別最適を大きく上回りました。課題を束ねて解く価値のある領域です。':ratio>=1?'境界投入が個別最適をわずかに上回りました。課題との適合が高い打ち手を選ぶと、差が広がります。':'今回は個別最適のほうが上でした。領域の課題と打ち手の適合を見直すと、逆転できます。'}
+  ${r.cov<.7?` 領域の課題のうち解けているのは${Math.round(r.cov*100)}%です。残る課題に効く打ち手も組み合わせられます。`:''}</div>
+  ${robustHtml(a)}
+  ${nudgeHtml(a)}
+  ${govHtml(a)}
+  ${rtHtml(a,G.areas.length-1)}
+  <details><summary>この数字の根拠と限界</summary><ul>
+  <li>係数（効果の大きさ、課題どうしの親和度）は概念モデルの<b>仮置き</b>で、出典はありません。</li>
+  <li>したがって<b>絶対値（億円・人）は予測ではありません</b>。意味があるのは、案どうしの相対比較と、重視軸を変えても優位が保たれるかです。</li>
+  <li>課題の割り当ては定性タグで、統計値は未取り込みです。今後、公開統計で置き換えます。</li></ul></details>
+  <div class="small">残りリソース ${G.budget} pt ／ 合計 ${Math.round(G.total)} 点</div>
+  <div class="actions">${canNext?`<button class="btn primary" data-act="next">次の領域を探す</button>`:''}<button class="btn ${canNext?'':'primary'}" data-act="memo">提言書をつくる</button></div>`;
+}
+
+/* ---------- 頑健性: 重視軸を変えても優位か ---------- */
+function robustHtml(a){
+  const rows=Object.entries(PRESETS).map(([k,v])=>{const r=evaluate(a.an,a.picks,k),b=baseline(a.an,a.picks.length,k),q=b.T>0?r.T/b.T:0;return {n:v.n,q}});
+  const win=rows.filter(x=>x.q>=1).length;
+  return `<h3>重視軸を変えても優位か</h3><div class="row">${rows.map(x=>`<span class="chip" style="--c:${x.q>=1?'#2a7':'#b55'}"><b>${x.q>=1?'○':'△'}</b>${x.n} ×${x.q.toFixed(2)}</span>`).join('')}</div>
+  <div class="small">${win===rows.length?'どの重視軸でも局所最適を上回りました。係数の置き方に左右されにくい結果です。':win>=2?`${win}/${rows.length}軸で優位です。重視する指標によって評価が変わります。`:'優位が保たれたのは一部の軸だけです。係数次第で結論が変わるため、慎重に扱ってください。'}</div>`;
+}
+/* ---------- ナッジ案（行動変容の出口） ---------- */
+const NUDGES=[
+ {n:'実家じまいの一歩',p:[3,0,2],bar:'帰省で話題に出ても先送りになる',th:['プライミング','エンダウド・プログレス','ピア効果','自己決定'],look:'「実家の鍵・書類・仏壇の3項目はすでに把握」と表示し、次の一歩（話す／調べる／見に行く）を選ぶ',met:'帰省中の家族会議の実施率、90日後の次の行動'},
+ {n:'雪かき相棒',p:[11,1],bar:'高齢世帯は頑張りすぎて頼めず、若者は声をかけにくい',th:['ピア効果','自己決定','実装意図'],look:'「大雪前夜、相棒に一言送る？」をワンタップで。曜日と回数は自分で決める',met:'ペア成立数、シーズン継続率'},
+ {n:'田んぼの10年後',p:[5,6,9],bar:'今の作り方を変えたくない。周りの作付に合わせてしまう',th:['現状維持の解消','お試し枠','ピア効果','自己決定'],look:'「この田んぼを担う人がいない場合の10年後」を任意で表示し、1区画・1年限定・撤退可の試行を選ぶ',met:'お試し区画の申込率、翌年の継続率'},
+ {n:'週末一日店主',p:[4,6,2],bar:'開業や撤退のリスクが怖い',th:['損失回避を下げる','エンダウド・プログレス','ピア効果'],look:'「今週の日曜、空き店舗で一日だけ」の予約カード。出店準備2/6はポスター・価格表の自動作成で付与',met:'一日店主の実施数、常設への移行率'},
+ {n:'説明会の前の3つの問い',p:[12,11,9],bar:'場では質問しにくく、役所の説明をそのまま受け入れる',th:['匿名での事前質問','反論役AI','条件付き賛成','社会的規範（実データのみ）'],look:'「この案がうまくいく条件は？」を匿名で一言投稿。結果は公開し、賛否ではなく条件で意見を示す',met:'事前質問数、条件付き意見の割合、会場での発言数'},
+ {n:'避難を自分ごとに',p:[8,11,9],bar:'危機感が薄い。不安を煽ると逆効果',th:['自己決定','ピア効果','実装意図','エンダウド・プログレス'],look:'2分で「うちの集合場所」を決める。自治体の避難所情報は取り込み済みで、不安を煽る表現は使わない',met:'家族ごとの計画の登録率'},
+ {n:'季節の便りとお試し滞在',p:[2,1],bar:'県外に出た出身者との接点がなくなる',th:['プライミング','現状維持の解消','ピア効果'],look:'新米・雪解け・祭りの便り。「友達を連れて週末だけ？」「1週間のお試し滞在（撤退可）」',met:'帰省・お試し滞在の実施数'},
+ {n:'祭りの一役',p:[7,6,0],bar:'見る側から担う側へ。最初の役が重い',th:['段階的なお願い','認知的不協和','エンダウド・プログレス','ピア効果'],look:'「提灯を一つだけ、今年はここから」。同世代と一緒に参加登録',met:'初参加者の翌年の継続率'},
+ {n:'返還支援のある県内企業を先に見る',p:[14,16,2],bar:'制度があっても自分からは調べず、県外の求人だけを見て決めてしまう',th:['デフォルト','エンダウド・プログレス','実装意図'],look:'求人検索の初期表示に「返還支援のある県内企業」を並べる（外せる）。「確認済み3項目」を先に見せ、次の一歩（調べる／相談する）を選ぶ',met:'県内企業の閲覧数、相談予約率'},
+ {n:'相談は最初の3分だけ',p:[13,14,17],bar:'「自分が悪い」と感じて相談を先送りにする',th:['プライミング','自己決定','デフォルト'],look:'進級時の予定に「奨学金の返し方を3分で確認」の枠を最初から入れる。責めない表現にする',met:'窓口の相談率、相談後の不安の自己評価'},
+ {n:'睡眠を守る日を1日決める',p:[15,13,14],bar:'お金の不安で、睡眠を削って働き続ける',th:['自己決定','損失回避を下げる','エンダウド・プログレス'],look:'「今月の必要額まであと◯◯円」を先に見せ、働く時間を自分で決める。睡眠を守る日を週に1日選ぶ',met:'睡眠を守る日の設定率、半期後の自己評価'}
+];
+function nudgeFor(a){
+  return NUDGES.map(x=>({x,sc:x.p.reduce((t,p)=>t+(a.an.presence[p]||0),0)})).filter(o=>o.sc>0).sort((u,v)=>v.sc-u.sc).slice(0,3).map(o=>o.x);
+}
+function nudgeHtml(a){
+  const ns=nudgeFor(a);
+  if(!ns.length)return `<h3>このツボに効くナッジ案</h3><p class="small">この領域に合う案の候補がありません。課題の組合せを変えてみてください。</p>`;
+  return `<h3>このツボに効くナッジ案（住民が一歩を踏み出すために）</h3>
+  <p class="small">ナッジは強制ではなく、選択肢を残したまま始めるコストを下げる設計です。効果は大きくないかもしれないので、地元で小さく試して測ることが前提です。</p>
+  ${ns.map(x=>`<div class="areacard"><h4>${esc(x.n)}</h4><div class="row">${x.th.map(t=>`<span class="chip" style="--c:#6a5acd">${esc(t)}</span>`).join('')}</div>
+  <div class="small"><b>画面のイメージ</b>：${esc(x.look)}</div>
+  <details><summary>なぜ効くと考えるか（仮説）と測る指標</summary><div class="small">障壁：${esc(x.bar)}<br>測る指標：${esc(x.met)}</div></details></div>`).join('')}`;
+}
+
+/* ---------- 進め方の設計（船頭を増やさない） ---------- */
+function govOf(a){
+  const ps=presentList(a.an),depts=[...new Set(ps.map(p=>DEPT[p]))];
+  a.gov=a.gov||{};if(a.gov.lead==null||!depts.includes(a.gov.lead))a.gov.lead=depts[0];
+  if(!a.gov.term)a.gov.term='6';if(a.gov.exit==null)a.gov.exit='期限までに参加者・利用者が目標の半分に届かなければ中止し、結果を公開する';
+  return depts;
+}
+function govHtml(a){
+  const depts=govOf(a),g=a.gov,n=depts.length,k=G.areas.indexOf(a);
+  return `<h3>進め方の設計：船頭を増やさない</h3>
+  <p class="small">所管課は典型例で、実際は自治体ごとに異なります。境界領域では関係課が増えるため、決める課を1つに絞ります。</p>
+  <div class="kv"><div><span>関わる課の数</span><b>${n}</b></div><div><span>協力課（拒否権なし）</span><b>${n-1}</b></div></div>
+  ${n>3?`<div class="verdict">関わる課が${n}と多すぎます。課題が4つ以上重なるツボは、2つの小さなツボに分けて別々に試すほうが進みます。</div>`:''}
+  <label class="small" for="govLead">主担当（決める課）</label>
+  <select id="govLead" data-gov="${k}:lead">${depts.map(d=>`<option ${d===g.lead?'selected':''}>${esc(d)}</option>`).join('')}</select>
+  <div class="small">協力課：${esc(depts.filter(d=>d!==g.lead).join('、')||'なし')}</div>
+  <label class="small" for="govTerm">実証の期間</label>
+  <select id="govTerm" data-gov="${k}:term">${['3','6','12'].map(t=>`<option value="${t}" ${t===g.term?'selected':''}>${t}か月</option>`).join('')}</select>
+  <label class="small" for="govExit">撤退条件（先に決めておく）</label>
+  <input type="text" id="govExit" data-gov="${k}:exit" maxlength="80" value="${esc(g.exit)}">`;
+}
+
+/* ---------- 反論役（前例主義の役所） ---------- */
+function rtRule(a){
+  const ps=presentList(a.an).map(p=>PROBS[p].k),pa=ps[0]||'課題A',pb=ps[1]||ps[0]||'課題B',s0=SOL[a.picks[0]];
+  const cost=a.picks.reduce((x,i)=>x+SOL[i].cost,0),n=a.an.incl.length;
+  const out=[
+   {who:'担当課長',text:`「${pa}」と「${pb}」は所管の課が別です。どちらが予算と責任を持つのですか。前例のない横断事業は、課内の決裁が通りません。`},
+   {who:'財政担当',text:`「${a.name}」の効果試算は仮置きの係数によるもので、費用対効果の根拠になりません。${cost}pt相当の投入が、単年度で成果を出せない場合の説明は？`},
+   {who:'議会',text:`なぜ${n}市町村のこの組合せだけに投入するのですか。対象外の地域への説明と、公平性の根拠を示してください。`},
+   {who:'住民',text:`「${s0?s0.n:'この事業'}」で、私の暮らしの何が変わるのですか。負担や手間が増えるだけなら、反対です。`}];
+  const dn=new Set(presentList(a.an).map(p=>DEPT[p])).size;
+  out.push({who:'調整担当',text:`この領域には${dn}つの課が関わります。関係者が増えるほど調整が長引きます。誰が決め、誰が止められるのですか。`});
+  if(a.res.cov<.7)out.push({who:'有識者',text:`領域の課題の解けているのは${Math.round(a.res.cov*100)}%です。残りの課題を放置したまま、この打ち手を進める理由は何ですか。`});
+  return out;
+}
+function rtHtml(a,k){
+  a.rt=a.rt||{};const rule=rtRule(a);
+  return `<h3>反論役：前例主義の役所ならこう言う</h3>
+  <p class="small">提言をそのまま通す前に、反論に答えてみてください。答えに詰まる箇所が、提言の弱点です。再反論は提言書に残ります。</p>
+  ${rule.map((o,i)=>`<div class="areacard"><b>${esc(o.who)}</b>：${esc(o.text)}<textarea data-rt="${k}:${i}" rows="2" placeholder="再反論（どう答えますか）" aria-label="${esc(o.who)}への再反論">${esc(a.rt['r'+i]||'')}</textarea></div>`).join('')}
+  ${a.rtAI?`<h4>AIの反論</h4>${a.rtAI.map((o,i)=>`<div class="areacard"><b>${esc(o.who)}</b>：${esc(o.text)}<textarea data-rt="${k}:a${i}" rows="2" placeholder="再反論" aria-label="AIの反論への再反論">${esc(a.rt['a'+i]||'')}</textarea></div>`).join('')}`:''}
+  <button class="btn small" data-act="rtAI" id="rtBtn">AIにもっと厳しい反論を出させる</button> <span class="small" id="rtMsg"></span>`;
+}
+async function askRT(){
+  const a=G.areas[G.areas.length-1],btn=$('#rtBtn');if(!a||!btn)return;btn.disabled=true;btn.textContent='AIの回答待ち…';
+  const ps=presentList(a.an).map(p=>PROBS[p].k).join('、');
+  const prompt=`あなたは前例主義の自治体職員（課長・財政・議会・住民の立場）です。次の提言に対して、現場が実際に言いそうな、具体的で厳しい反論を4つ返してください。\\n領域名：${a.name}\\n重なる課題：${ps}\\n市町村：${a.an.incl.map(i=>MU[i].n).join('、')}\\n打ち手：${a.picks.map(i=>SOL[i].n).join('、')}\\n注意：特定の自治体や個人の実際の発言のように書かず、典型的な反対意見として書く。励ましや同意は不要。\\n次のJSONだけを返してください。\\n{"objections":[{"who":"立場名","text":"反論を80字以内"}]}`;
+  try{const o=await AI.ask({title:'もっと厳しい反論',prompt,format:'json',check:o=>Array.isArray(o.objections)});a.rtAI=(Array.isArray(o.objections)?o.objections:[]).slice(0,4).map(x=>({who:String(x.who||'反論'),text:String(x.text||'')})).filter(x=>x.text)}
+  catch(e){const m=$('#rtMsg');if(m)m.textContent=aiErr(e)}
+  setStage('result');
+}
+
+function memoText(){
+  let t=`【提言書（試作）】新潟・複合課題マップからの提案\n\n■ 狙い\n課題を一つずつ最適化するのではなく、複数の課題が重なる境界領域に、限られた資源を集中して小さく試す。\n`;
+  G.areas.forEach((a,k)=>{
+    const ps=presentList(a.an).map(p=>PROBS[p].k).join('・');
+    t+=`\n▼ 領域${k+1}「${a.name}」\n・含まれる市町村：${a.an.incl.map(i=>MU[i].n).join('、')}\n・重なる課題：${ps}\n・打ち手：${a.picks.map(i=>SOL[i].n).join('、')}\n`;
+    t+=`・試算（概念モデル）：経済効果 +${fmt(a.res.econ,1)}億円/年、人口 +${fmt(a.res.pop)}人（10年）、税収 +${fmt(a.res.tax,2)}億円/年、インバウンド +${fmt(a.res.inb,1)}億円/年\n`;
+    const rts=rtRule(a).map((o,i)=>[o.who,o.text,(a.rt&&a.rt['r'+i])||'']).concat((a.rtAI||[]).map((o,i)=>[o.who+'(AI)',o.text,(a.rt&&a.rt['a'+i])||'']));
+    {const ns=nudgeFor(a);if(ns.length)t+=`・住民向けナッジ案（効果は未検証。地元で小さく試して測る）：\n${ns.map(x=>'  - '+x.n+'：'+x.look+'（指標：'+x.met+'）').join('\n')}\n`}
+    {const dp=govOf(a);t+=`・進め方：主担当は${a.gov.lead}（決定権は1課のみ）、協力課は${dp.filter(d=>d!==a.gov.lead).join('、')||'なし'}（意見は述べるが拒否権なし）。実証は${a.gov.term}か月、撤退条件：${a.gov.exit}\n`}
+    t+=`・想定される反論と再反論：\n${rts.map(r=>'  - ['+r[0]+'] '+r[1]+'\n    → '+(r[2]||'（未回答）')).join('\n')}\n`;
+    t+=`・小さく試す実験：\n${a.picks.map(i=>'  - '+SOL[i].pilot).join('\n')}\n・制度面の提言：\n${a.picks.map(i=>'  - '+SOL[i].policy).join('\n')}\n`;
+  });
+  t+=`\n■ 共通の提言\n1. 課題別の縦割り予算に加えて、2つ以上の課題をまたぐ「境界枠」の試行予算を設ける。\n2. 大型の事業は、小規模な実証を挟む段階実装を標準にし、結果を公開して判断する。\n3. 地域の課題データを共通の地図で見える化し、課題が重なる場所を定期的に点検する。\n\n※数値は概念モデルによる試算で、係数は仮置きです。実施時は地域データで検証してください。`;
+  return t;
+}
+function stageMemo(){
+  const rank=rankOf(G.total);
+  return `<h2>提言書</h2>
+  <div class="score"><span class="n stamp">${Math.round(G.total)}</span><span class="small">点　称号：<b>${rank}</b></span></div>
+  <p class="lead">${G.areas.length}領域・使用リソース ${BUDGET0-G.budget}pt。見つけた「ツボ」と、小さく試す実験案、行政への提言をまとめました。</p>
+  ${G.areas.map((a,k)=>`<div class="areacard"><h4>${k+1}. ${esc(a.name)}</h4><div class="row">${presentList(a.an).map(p=>chip(p)).join('')}</div>
+  <div class="small">${esc(a.picks.map(i=>SOL[i].n).join(' ／ '))}　→　${Math.round(a.score)}点（局所最適比 ×${(a.res.T/Math.max(a.base.T,1e-9)).toFixed(1)}）</div></div>`).join('')||'<p class="small">領域がまだありません。</p>'}
+  <textarea id="memo" aria-label="提言書の文面">${esc(memoText())}</textarea>
+  <div class="actions"><button class="btn primary" data-act="copy" id="copyBtn">文面をコピー</button>
+  ${G.areas.length?`<button class="btn" data-act="memoAI" id="memoAIBtn">AIで行政向けの文面に整える</button>`:''}
+  <button class="btn" data-act="restart">もう一度あそぶ（新しい地図）</button></div><div class="err" id="memoMsg"></div>`;
+}
+
+/* ---------- 操作 ---------- */
+function setStage(s){G.stage=s;render()}
+function resetGame(newSeed){
+  if(newSeed)G.seed=Math.floor(Math.random()*9000)+1;
+  Object.assign(G,{stage:'draw',circle:null,an:null,areas:[],budget:BUDGET0,total:0,name:'',picks:[],cur:null,aiNames:[],aiHyp:'',memoAI:''});
+  generate();render();
+}
+panel.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-act]');if(!t)return;const act=t.dataset.act,v=t.dataset.v;
+  if(act==='toName'){G.name=suggestNames(G.an)[0]||'';G.aiNames=[];G.aiHyp='';setStage('name')}
+  else if(act==='clear'){G.circle=null;G.an=null;render()}
+  else if(act==='backDraw')setStage('draw');
+  else if(act==='sug'){G.name=v;const nm=$('#nm');if(nm)nm.value=v;const b=$('#toPick');if(b)b.disabled=false}
+  else if(act==='toPick'){G.name=$('#nm').value.trim();if(!G.name)return;G.picks=[];setStage('pick')}
+  else if(act==='backName')setStage('name');
+  else if(act==='preset'){G.preset=v;render()}
+  else if(act==='pick'){const i=+v,k=G.picks.indexOf(i);if(k>=0)G.picks.splice(k,1);else G.picks.push(i);const y=panel.scrollTop;render()}
+  else if(act==='run')runSim();
+  else if(act==='next'){G.circle=null;G.an=null;G.name='';G.picks=[];setStage('draw')}
+  else if(act==='memo'){if(!G.areas.length){return}G.circle=null;G.an=null;setStage('memo')}
+  else if(act==='restart')resetGame(true);
+  else if(act==='copy')copyMemo();
+  else if(act==='ai')askNames();
+  else if(act==='memoAI')askMemo();
+  else if(act==='rtAI')askRT();
+});
+panel.addEventListener('input',ev=>{
+  if(ev.target.dataset&&ev.target.dataset.gov){const [k,f]=ev.target.dataset.gov.split(':'),a=G.areas[+k];if(a){a.gov=a.gov||{};a.gov[f]=ev.target.value;if(f==='lead')render()}return}
+  if(ev.target.dataset&&ev.target.dataset.rt){const [k,i]=ev.target.dataset.rt.split(':'),a=G.areas[+k];if(a){a.rt=a.rt||{};a.rt[i[0]==='a'?i:'r'+i]=ev.target.value}return}
+  if(ev.target.id==='rad'&&G.circle){G.circle.r=+ev.target.value;scheduleUpdate()}
+  if(ev.target.id==='nm'){G.name=ev.target.value;const b=$('#toPick');if(b)b.disabled=!G.name.trim()}
+});
+function runSim(){
+  const an=G.an,res=evaluate(an,G.picks,G.preset),base=baseline(an,G.picks.length,G.preset);
+  const nm=nameMult(G.name,an),score=an.R*res.II/100*nm*(G.hint?.9:1);
+  const cost=G.picks.reduce((a,i)=>a+SOL[i].cost,0);
+  G.budget-=cost;G.total+=score;
+  G.areas.push({name:G.name,circle:{cx:an.cx,cy:an.cy,r:an.r},an,picks:[...G.picks],res,base,nm,score});
+  if(G.total>G.best){G.best=G.total;try{localStorage.setItem('tsubo-best',String(G.best))}catch(e){}}
+  setStage('result');
+}
+async function copyMemo(){
+  const ta=$('#memo'),msg=$('#memoMsg');
+  try{await navigator.clipboard.writeText(ta.value);msg.textContent='';$('#copyBtn').textContent='コピーしました'}
+  catch(e){ta.focus();ta.select();msg.textContent='自動コピーできませんでした。選択した文面をコピーしてください。'}
+}
+function aiErr(e){const c=e&&e.code;return c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared'?'生成AIの利用が許可されていません。':c==='rate_limited'?'利用回数の上限に達しました。しばらくしてからお試しください。':c==='cancelled'?'':'生成AIから回答を得られませんでした。もう一度お試しください。'}
+async function askNames(){
+  if(G.aiBusy)return;const an=G.an;G.aiBusy=true;const btn=$('#aiBtn');btn.disabled=true;btn.textContent='AIの回答待ち…';
+  const links=an.edges.slice(0,8).map(x=>`${PROBS[x.pa].k}×${PROBS[x.pb].k}`).join('、');
+  const prompt=`あなたは新潟県の地域政策に詳しい企画者です。地図上で「複数の地域課題が重なる結節点」として選ばれた領域について、名前の案と仮説を考えてください。\n含まれる市町村：${an.incl.map(i=>MU[i].n+'（'+PROBS[G.assign[i]].k+'）').join('、')}\n境界で接している課題の組み合わせ：${links||'なし'}\n次のJSONだけを返してください。\n{"names":["12〜22字の領域名の案を3つ。課題の掛け合わせが伝わる具体的な名前"],"hypothesis":"この領域で小さく試すと面白い仮説を80字以内で1つ"}`;
+  try{
+    const o=await AI.ask({title:'領域の名前案と仮説',prompt,format:'json',check:o=>Array.isArray(o.names)});
+    G.aiNames=(Array.isArray(o.names)?o.names:[]).map(String).slice(0,3);G.aiHyp=typeof o.hypothesis==='string'?o.hypothesis:'';
+  }catch(e){if(!(e&&e.code==='cancelled'))G.aiHyp=aiErr(e)}
+  G.aiBusy=false;const out=$('#aiOut');if(out)out.innerHTML=aiOutHtml();const b2=$('#aiBtn');if(b2){b2.disabled=false;b2.textContent='AIに名前案と仮説を聞く'}
+}
+async function askMemo(){
+  const btn=$('#memoAIBtn'),ta=$('#memo'),msg=$('#memoMsg');btn.disabled=true;btn.textContent='AIの回答待ち…';
+  const prompt=`次の下書きは、新潟の地域課題について「複数の課題が重なる領域に資源を集中する」思考実験から得た提言です。県や市町村の担当者に読んでもらう提言書に整えてください。\n条件：見出しと箇条書きを使う／前例主義の行政が受け入れやすいよう、小さな実験から始める形にする／数値は下書きのまま使い、断定せず「概念モデルによる試算」と明記する／全体で800字以内、本文のみを出力する。\n\n${memoText()}`;
+  try{const text=await AI.ask({title:'行政向けの文面',prompt,format:'text',note:'プロンプトには、いま画面にある提言書の下書き（領域名・市町村・打ち手・点数）が含まれます。個人情報は書かないでください。'});ta.value=text;msg.textContent=''}
+  catch(e){msg.textContent=aiErr(e)}
+  btn.disabled=false;btn.textContent='AIで行政向けの文面に整える';
+}
+
+/* ---------- 地図の操作 ---------- */
+let drag=null,raf=0;
+function svgPt(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());return {x:p.x,y:p.y}}
+function scheduleUpdate(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!G.circle)return;G.an=analyze(G.circle.cx,G.circle.cy,G.circle.r);drawOverlay();renderAnalysis();paintCells();const r=$('#rad');if(r&&document.activeElement!==r)r.value=Math.round(G.circle.r)})}
+svg.addEventListener('pointerdown',ev=>{
+  if(G.stage!=='draw'||ev.button>0)return;
+  const p=svgPt(ev);drag={x:p.x,y:p.y};G.circle={cx:p.x,cy:p.y,r:30};
+  try{svg.setPointerCapture(ev.pointerId)}catch(e){}
+  if(!$('#rad'))render();scheduleUpdate();ev.preventDefault();
+});
+svg.addEventListener('pointermove',ev=>{
+  const p=svgPt(ev);
+  if(drag){G.circle.r=Math.max(30,Math.min(330,Math.hypot(p.x-drag.x,p.y-drag.y)));scheduleUpdate();return}
+});
+const endDrag=()=>{if(drag){drag=null;if(G.circle&&G.circle.r<=31){G.circle.r=90;scheduleUpdate()}}};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('mouseover',ev=>{
+  const el=ev.target.closest('[data-i]');if(!el){return}
+  const m=MU[+el.dataset.i],p=PROBS[G.assign[m.i]];
+  $('#hover').innerHTML=`<b>${m.n}</b>（人口 約${fmt(m.pop)}人）　主な課題：${chip(G.assign[m.i])}`;
+});
+$('#btnNew').addEventListener('click',()=>resetGame(true));
+$('#mReal').addEventListener('click',()=>{G.realistic=true;resetGame(false)});
+$('#mRand').addEventListener('click',()=>{G.realistic=false;resetGame(false)});
+$('#chkHint').addEventListener('change',e=>{G.hint=e.target.checked;drawOverlay()});
+
+/* ---------- 起動 ---------- */
+buildMap();generate();render();
+window.__tsubo={G,analyze,evaluate,baseline,SOL,HOT,EDGES,MU,PROBS,AFF};
+})();
+</script>
+<script>
+(()=>{
+const tT=document.getElementById('tabTsubo'),tS=document.getElementById('tabSado'),vT=document.getElementById('viewTsubo'),vS=document.getElementById('viewSado');
+const hudEl=document.querySelector('.hud'),sub=document.querySelector('h1 .ds');
+const SUB={t:'課題が重なる境界に、限られた資源を全投入する思考実験（生成AI活用アイディアソン PoCモック）',s:'ツボマップの課題辞書を使って、佐渡の人口流出と経済縮小の悪循環を、8ターンで逆転させる経営シミュレーション'};
+const tJ=document.getElementById('tabJ'),vJ=document.getElementById('viewJ'),tG=document.getElementById('tabG'),vG=document.getElementById('viewG');
+SUB.j='参考：新潟で多い「実家じまい・墓じまい」を、10年・年次で放置と行動に分けて比べる思考実験（シニア世代版。費用と確率は仮置き・法的助言ではありません）';
+SUB.g='奨学金を借りてバイトと学業を両立する学生の4年を、半期ごとにたどる思考実験（確認済みの数値と仮置きを区別。金銭・法律・医療の助言ではありません）';
+function mode(m){const sa=m==='s',jj=m==='j',gg=m==='g';vT.hidden=sa||jj||gg;vS.hidden=!sa;vJ.hidden=!jj;vG.hidden=!gg;tT.setAttribute('aria-pressed',m==='t');tS.setAttribute('aria-pressed',sa);tJ.setAttribute('aria-pressed',jj);tG.setAttribute('aria-pressed',gg);hudEl.style.display=(m==='t')?'':'none';sub.textContent=SUB[m]}
+tJ.addEventListener('click',()=>mode('j'));tG.addEventListener('click',()=>mode('g'));
+tT.addEventListener('click',()=>mode('t'));tS.addEventListener('click',()=>mode('s'));
+try{if(location.hash==='#sado')mode('s');if(location.hash==='#jisseika')mode('j');if(location.hash==='#gakusei')mode('g')}catch(e){}
+})();
+</script>
+<script>
+/* ===== 佐渡 特命ミッション：シミュレーションモデル（DOMなし） ===== */
+const SM=(()=>{
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  /* 課題番号は「ツボマップ」のPROBSと共通：0少子化 1人口減少 2人材流出 3空き家 4シャッター街 5コメ 6後継者 7伝統文化 9環境 10再エネ 11インフラ 12公共事業 */
+  const SP=[0,1,2,3,4,5,6,7,9,10,11,12];
+  const P0={0:72,1:80,2:78,3:68,4:42,5:45,6:66,7:55,9:40,10:35,11:62,12:30};
+  const SEAS=['春','夏','秋','冬'],SMULT=[1,1.3,1.05,.75],MAXT=8,POP0=50000,TOUR0=400;
+  const R0=0.04*POP0+5*TOUR0+12*(40+20+45);
+  const UEFF=[0,1,1.8,2.4];
+  let AFF=null;
+  const IN=[
+   {id:'brand',g:'柿',name:'おけさ柿ブランド・EC拡大',cost:500,eff:{pop:8,tour:4,inc:380,P:2,S:0,T:0},addr:[5,6,4],desc:'特産の高付加価値化とEC販路の拡大で、安定した収入を底上げする。'},
+   {id:'liver',g:'配',name:'会いに行けるライバー特区',cost:600,eff:{pop:38,tour:28,inc:90,P:0,S:0,T:2},addr:[1,2,4],desc:'YouTube/TikTokのライバーを移住誘致。観光客と話題性、移住者を増やす。'},
+   {id:'sub',g:'漫',name:'島限定サブカルイベント',cost:500,eff:{pop:0,tour:65,inc:650,P:0,S:0,T:1},addr:[7,4,2],desc:'島でしか見られないアニメ・漫画のクリエイターイベントで集客する。'},
+   {id:'work',g:'WK',name:'ワーケーション特区',cost:500,eff:{pop:48,tour:5,inc:140,P:0,S:0,T:1},addr:[1,2,3],desc:'リモートワーカー向けの環境を整え、準定住の人口を底上げする。'},
+   {id:'migr',g:'移',name:'移住者厚遇・企業支援',cost:700,eff:{pop:65,tour:0,inc:-140,P:0,S:1,T:0},addr:[1,0,2,3],desc:'移住支援金と企業誘致で人口を直接押し上げる。行政コストは継続的にかかる。'},
+   {id:'infra',g:'交',name:'交通インフラの段階拡充',cost:800,eff:{pop:14,tour:18,inc:-100,P:0,S:1,T:1},addr:[11,12,2],desc:'船便の増発・高速化から、最終的にはドローンタクシーまで段階的に整える。'},
+   {id:'trade',g:'港',name:'海外交易ハブ港',cost:700,eff:{pop:18,tour:10,inc:850,P:0,S:2,T:1},addr:[12,11,6],desc:'海外との交易の窓口をつくり、日本でありながら国際色豊かな島にする。'},
+   {id:'mine',g:'鉱',name:'稀少資源の採掘拠点',cost:900,eff:{pop:-15,tour:0,inc:1000,P:0,S:4,T:0},addr:[12,6],risk:true,desc:'レアメタル・メタンハイドレート等の拠点。収入は大きいが環境への圧力が高まる。'},
+   {id:'akiya',g:'家',name:'空き家リノベ×多世代移住',cost:600,eff:{pop:45,tour:6,inc:80,P:0,S:0,T:1},addr:[3,0,1,7],desc:'古民家を改修し、子育て世帯・高齢者・移住者が混ざって暮らす拠点にする。'},
+   {id:'ene',g:'電',name:'島内エネルギー自立',cost:700,eff:{pop:10,tour:2,inc:300,P:0,S:1,T:0},addr:[10,9,11],desc:'風・波・小水力で電力を島内でまかない、環境負荷とコストを下げる。'}
+  ];
+  const EVENTS=[
+   {id:'typhoon',w:14,name:'大型台風の直撃（気候変動リスク）',pop:0,tourF:.75,inc:-900,press:{11:6},text:'季節外れの大型台風が直撃。フェリーの欠航が相次ぎ、観光客が落ち込んだ。'},
+   {id:'world',w:10,name:'世界情勢の変化（資源・物流の相場急変）',dyn:(s)=>s.cum[6]>0||s.cum[7]>0?{inc:1400}:{inc:-500},text:'世界情勢の急変で、資源と物流の相場が動いた。国際窓口を持つ島には追い風、持たない島には逆風。'},
+   {id:'buzz',w:12,name:'SNSでの突発バズり',dyn:(s)=>s.cum[1]>0?{tourF:1.5,pop:30,inc:300}:{tourF:1.12,inc:100},text:'佐渡の風景がSNSで突然バズった。ライバー特区が育っていた島では効果が倍増した。'},
+   {id:'boom',w:10,name:'一過性の観光ブーム',tourF:1.3,inc:900,text:'メディア特集をきっかけに一過性の観光ブームが到来。港も宿もにぎわった。'},
+   {id:'disease',w:8,name:'原因不明の感染症の発生',pop:-90,tourF:.7,inc:-700,press:{1:4},text:'原因不明の感染症が報告され、来島を控える動きが広がった。医療体制の整備が急がれる。'},
+   {id:'gold',w:10,name:'佐渡金山、世界的な注目の再燃',tourF:1.35,inc:1100,press:{7:-3},text:'佐渡金山の史跡が世界的に再注目され、歴史観光の来島者が急増した。'},
+   {id:'fish',w:8,name:'不漁・一次産業の不振',inc:-500,press:{6:4,5:3},text:'海水温の変化で不漁が続き、一次産業の収益が落ち込んだ。'},
+   {id:'media',w:8,name:'海外メディアの特集',dyn:(s)=>s.cum[6]>0?{tourF:1.28,pop:55,inc:400}:{tourF:1.12,pop:15,inc:100},text:'海外メディアが島の暮らしを特集。国際的な受け入れ体制がある島ほど反響が大きかった。'},
+   {id:'calm',w:20,name:'平穏なターン',text:'目立った出来事はなく、施策の効果がそのまま数字に表れた。'}
+  ];
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lvl=(s,i)=>Math.min(3,Math.floor(s.cum[i]/3000));
+  function snap(s,extra){return Object.assign({turn:s.turn,season:s.turn?SEAS[(s.turn-1)%4]:'',pop:s.pop,tour:s.tour,rev:s.rev,net:s.net,dyn:s.pop+s.tour*24,press:Object.assign({},s.press)},extra||{})}
+  function init(seed,aff){
+    AFF=aff;
+    const s={seed,rnd:mulberry32(seed),turn:0,pop:POP0,tour:TOUR0,attr:0,runrate:0,ind:{P:40,S:20,T:45},cum:IN.map(()=>0),press:Object.assign({},P0),rev:R0,rev1:R0,rev2:R0,net:0,spentAll:0,reserve:0,hist:[],log:[],contrib:IN.map(()=>({pop:0,rev:0,hits:0,units:0})),hitUnits:0,allUnits:0};
+    s.hist.push(snap(s));return s;
+  }
+  function budget(s){const avg=s.turn===0?R0:(s.rev1+s.rev2)/2;return Math.round((0.75*avg+s.reserve)/10)*10}
+  function hotPairs(s){
+    const out=[];
+    for(let x=0;x<SP.length;x++)for(let y=x+1;y<SP.length;y++){
+      const a=SP[x],b=SP[y],sc=(s.press[a]/100)*(s.press[b]/100)*AFF[a][b];out.push({a,b,score:sc});
+    }
+    out.sort((p,q)=>q.score-p.score);return out.slice(0,3);
+  }
+  const isHit=(it,pairs)=>pairs.some(p=>it.addr.includes(p.a)&&it.addr.includes(p.b));
+  function pickEvent(s){
+    const tot=EVENTS.reduce((a,e)=>a+e.w,0);let r=s.rnd()*tot;
+    for(const e of EVENTS){r-=e.w;if(r<=0)return e}
+    return EVENTS[EVENTS.length-1];
+  }
+  function step(s,plan){
+    const t=s.turn+1,season=SEAS[(t-1)%4],pairs=hotPairs(s),bud=budget(s);
+    let spent=0;plan.forEach((u,i)=>{spent+=u*IN[i].cost});
+    if(spent>bud)throw new Error('over budget');
+    const cover=new Set();plan.forEach((u,i)=>{if(u)IN[i].addr.forEach(k=>{if(s.press[k]>=50)cover.add(k)})});
+    const combo=1+Math.min(.3,.04*cover.size);
+    let dPop=0,dTour=0,dInc=0;const dInd={P:0,S:0,T:0},relief={},hits=[];let envHit=0;
+    plan.forEach((u,i)=>{
+      if(!u)return;const it=IN[i],ue=UEFF[u]*(1+.35*lvl(s,i)),hit=isHit(it,pairs),m=ue*(hit?1.5:1)*combo;
+      if(hit){hits.push(i);s.contrib[i].hits+=u;s.hitUnits+=u}
+      s.allUnits+=u;s.contrib[i].units+=u;
+      dPop+=it.eff.pop*m*2.2;dTour+=it.eff.tour*m*.55;dInc+=it.eff.inc*m*.3;
+      dInd.P+=it.eff.P*m*.35;dInd.S+=it.eff.S*m*.35;dInd.T+=it.eff.T*m*.35;
+      it.addr.forEach(k=>{relief[k]=(relief[k]||0)+1.7*m});
+      if(it.risk)envHit+=5*u;
+      s.contrib[i].pop+=it.eff.pop*m*2.2;s.contrib[i].rev+=it.eff.inc*m*.3+it.eff.tour*m*.55*5+(it.eff.P+it.eff.S+it.eff.T)*m*.35*12;
+      s.cum[i]+=u*it.cost;
+    });
+    /* 課題圧力の更新：悪循環（関連する課題が高いほど悪化）と、打ち手による緩和 */
+    const before=Object.assign({},s.press),np={};
+    SP.forEach(k=>{
+      let link=0;SP.forEach(j=>{if(j!==k)link+=AFF[k][j]*Math.max(0,before[j]-50)});
+      const drift=1.5+0.02*link;
+      np[k]=clamp(before[k]+drift-(relief[k]||0),0,100);
+    });
+    np[9]=clamp(np[9]+envHit,0,100);
+    /* 突発イベント */
+    const ev=pickEvent(s);let evx=Object.assign({},ev);if(ev.dyn)Object.assign(evx,ev.dyn(s));
+    if(evx.press)Object.keys(evx.press).forEach(k=>{np[k]=clamp(np[k]+evx.press[k],0,100)});
+    /* 人口 */
+    const out=(before[0]+before[1]+before[2])/300+Math.max(0,before[9]-60)/160;
+    const nat=-s.pop*(0.0015+0.0035*out);
+    const envDmg=Math.max(0,np[9]-70);
+    s.pop=Math.max(1000,s.pop+nat+dPop+(evx.pop||0)-envDmg*10);
+    /* 観光客 */
+    s.attr=0.72*s.attr+dTour;
+    const env=clamp(1-0.008*Math.max(0,np[9]-45)-0.004*Math.max(0,np[11]-50),.5,1);
+    s.tour=(TOUR0+s.attr)*SMULT[(t-1)%4]*env*(evx.tourF||1);
+    /* 産業 */
+    const drag=0.03*Math.max(0,(np[5]+np[6])/2-50);
+    s.ind.P=Math.max(5,s.ind.P+dInd.P-drag);s.ind.S=Math.max(5,s.ind.S+dInd.S);s.ind.T=Math.max(5,s.ind.T+dInd.T);
+    /* 収入 */
+    s.runrate=0.6*s.runrate+dInc;
+    const rev=0.04*s.pop+5*s.tour+12*(s.ind.P+s.ind.S+s.ind.T)+s.runrate+(evx.inc||0)-envDmg*45;
+    s.rev2=s.rev1;s.rev1=rev;s.rev=rev;
+    const net=rev-R0;s.net+=net;s.spentAll+=spent;s.reserve=bud-spent;
+    s.press=np;s.turn=t;
+    const rep={turn:t,season,year:Math.ceil(t/4),ev:{id:ev.id,name:ev.name,text:ev.text},spent,bud,hits,pairs,combo,dPop:nat+dPop+(evx.pop||0),natural:nat,net,rev,tour:s.tour,pressBefore:before,plan:plan.slice()};
+    s.log.push(rep);s.hist.push(snap(s,{ev:ev.name}));
+    return rep;
+  }
+  function meanPress(s){return SP.reduce((a,k)=>a+s.press[k],0)/SP.length}
+  function score(s){
+    const popGain=(s.pop-POP0)/POP0*100;           // %
+    const press=meanPress({press:P0})-meanPress(s);  // 低下ポイント
+    const hit=s.allUnits?s.hitUnits/s.allUnits:0;
+    const sc=popGain*5+s.net/1100+press*2.5+hit*30+Math.max(0,(s.rev-R0)/R0*100)*.5-Math.max(0,s.press[9]-50)*1.5;
+    return Math.round(sc);
+  }
+  return {SP,IN,EVENTS,SEAS,MAXT,POP0,TOUR0,R0,UEFF,init,budget,hotPairs,isHit,step,score,meanPress,lvl,P0};
+})();
+if(typeof module!=='undefined')module.exports=SM;
+
+</script>
+<script>
+/* ===== 佐渡 特命ミッション：画面 ===== */
+(()=>{
+"use strict";
+const T=window.__tsubo,PROBS=T.PROBS,AFF=T.AFF,IN=SM.IN,SEAS=SM.SEAS;
+const root=document.getElementById('viewSado');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=0)=>{const r=+v.toFixed(d);return (r<0?'−':'')+Math.abs(r).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const sgn=(v,d=0)=>{const r=+v.toFixed(d);return (r<0?'−':'+')+Math.abs(r).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const U={stage:'intro',seed:Math.floor(Math.random()*9000)+100,s:null,plan:IN.map(()=>0),rep:null,ai:'',aiBusy:false,comments:[],dbOk:false,sample:null,posted:false};
+const RANKS=[[-1e9,'見習いマーケター'],[0,'現場の係長'],[100,'島の立役者'],[180,'ツボの達人'],[250,'伝説のマーケター']];
+const rankOf=v=>{let r=RANKS[0][1];RANKS.forEach(([t,n])=>{if(v>=t)r=n});return r};
+const chip=(p,cls='')=>`<span class="chip ${cls}" style="--c:${PROBS[p].c}"><b>${PROBS[p].g}</b>${PROBS[p].k}</span>`;
+const turnLabel=t=>`${SEAS[(t-1)%4]}・${Math.ceil(t/4)}年目`;
+const planCost=()=>U.plan.reduce((a,u,i)=>a+u*IN[i].cost,0);
+
+/* ---------- グラフ ---------- */
+function chart(title,unit,series,o={}){
+  const W=360,H=150,L=46,R=12,Tp=12,B=24,n=SM.MAXT+1;
+  const all=series.flatMap(s=>s.pts);let lo=Math.min(...all),hi=Math.max(...all);
+  if(o.zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+  if(o.bars)lo=Math.min(lo,0);
+  const pad=(hi-lo||1)*.1;lo-=pad;hi+=pad;
+  const X=i=>L+(W-L-R)*i/(n-1),Y=v=>Tp+(H-Tp-B)*(1-(v-lo)/(hi-lo));
+  const lab=['開始',...Array.from({length:SM.MAXT},(_,i)=>SEAS[i%4])];
+  let g='';
+  for(let k=0;k<3;k++){const v=lo+(hi-lo)*k/2,y=Y(v);g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ax" x="${L-6}" y="${y+4}" text-anchor="end">${o.fmt?o.fmt(v):fmt(v)}</text>`}
+  if(o.zero||lo<0){const y=Y(0);g+=`<line class="zl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/>`}
+  lab.forEach((t,i)=>{g+=`<text class="ax" x="${X(i)}" y="${H-8}" text-anchor="middle">${t}</text>`});
+  series.forEach(s=>{
+    if(s.bars){const bw=(W-L-R)/(n-1)*.55;s.pts.forEach((v,i)=>{if(i===0)return;const y0=Y(Math.max(0,lo)),y1=Y(v);g+=`<rect class="bar-s" x="${X(i)-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.abs(y0-y1)}"/>`})}
+    else{
+      g+=`<polyline class="ln ${s.cls||''}" fill="none" points="${s.pts.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}"/>`;
+      const li=s.pts.length-1;g+=`<circle class="pt ${s.cls||''}" cx="${X(li)}" cy="${Y(s.pts[li])}" r="3.5"/>`;
+    }
+  });
+  const leg=series.map(s=>`<span class="lg ${s.cls||''}${s.bars?' bars':''}">${s.name}</span>`).join('');
+  return `<figure class="chart"><figcaption><b>${title}</b><span>${unit}</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}</svg><div class="lgs">${leg}</div></figure>`;
+}
+const chartsHtml=s=>{
+  const h=s.hist;
+  return `<div class="charts">`+
+   chart('人口の推移','人',[{name:'定住人口',pts:h.map(x=>x.pop),cls:'a'},{name:'日平均の動的人口（観光客を含む）',pts:h.map(x=>x.dyn),cls:'b'}])+
+   chart('地域経済の規模','万円/期',[{name:'ターン収入',pts:h.map(x=>x.rev),bars:true},{name:'初期水準',pts:h.map(()=>SM.R0),cls:'b'}])+
+   chart('累計の増収（収支）','万円',[{name:'初期水準との差の累計',pts:h.map(x=>x.net),cls:'a'}],{zero:true})+`</div>`;
+};
+
+/* ---------- 課題圧力パネル ---------- */
+function pressureHtml(s){
+  const pairs=SM.hotPairs(s),hot=new Set(pairs.flatMap(p=>[p.a,p.b])),prev=s.hist.length>1?s.hist[s.hist.length-2].press:null;
+  const rows=SM.SP.map(k=>{
+    const v=s.press[k],d=prev?v-prev[k]:0;
+    const tr=s.hist.map(h=>`<i style="background:${PROBS[k].c};opacity:${(.12+.88*h.press[k]/100).toFixed(2)}" title="${h.turn?turnLabel(h.turn):'開始'}：${Math.round(h.press[k])}"></i>`).join('');
+    return `<div class="prow ${hot.has(k)?'hot':''}">${chip(k)}<div class="pbar"><i style="width:${v}%;background:${PROBS[k].c}"></i></div><b>${Math.round(v)}</b><span class="dl ${d>0.4?'up':d<-0.4?'dn':''}">${prev?(d>0.4?'▲':d<-0.4?'▼':'–'):''}</span><span class="trace">${tr}</span></div>`;
+  }).join('');
+  const callout=pairs.map((p,i)=>`<li>${chip(p.a)}<span>×</span>${chip(p.b)}<em>関連 ${Math.round(AFF[p.a][p.b]*100)}</em></li>`).join('');
+  return `<section class="card press"><h3>島の課題圧力（0〜100）</h3><div class="small">放っておくと、関連の強い課題が高いほど互いに悪化します。右の濃淡は各ターンの推移です。</div>${rows}
+   <h4>今ターンのツボ（関連が強く、同時に高い組み合わせ）</h4><ul class="tsubo">${callout}</ul></section>`;
+}
+
+/* ---------- 打ち手カード ---------- */
+function cardsHtml(s){
+  const bud=SM.budget(s),left=bud-planCost(),pairs=SM.hotPairs(s),hot=new Set(pairs.flatMap(p=>[p.a,p.b]));
+  return IN.map((it,i)=>{
+    const u=U.plan[i],hit=SM.isHit(it,pairs),L=SM.lvl(s,i);
+    const chips=it.addr.map(k=>chip(k,(hot.has(k)?'hot ':'')+(s.press[k]>=50?'on':'off'))).join('');
+    return `<div class="icard ${u?'sel':''}"><div class="ihead"><span class="ig" style="--c:${PROBS[it.addr[0]].c}">${it.g}</span><b>${esc(it.name)}</b><span class="cost">${it.cost}万円/口</span></div>
+     <p>${esc(it.desc)}</p><div class="row">${chips}</div>
+     <div class="ifoot"><span class="lv" title="累計投資3,000万円ごとにレベルが上がり、効果が35%ずつ増える">Lv ${'●'.repeat(L)}${'○'.repeat(3-L)}</span>
+     ${hit?'<span class="tag hit">ツボ命中 ×1.5</span>':''}${it.risk?'<span class="tag risk">環境リスク</span>':''}
+     <span class="stepper"><button data-a="dec" data-i="${i}" ${u?'':'disabled'} aria-label="${esc(it.name)}を減らす">−</button><b>${u}</b><button data-a="inc" data-i="${i}" ${u<3&&it.cost<=left?'':'disabled'} aria-label="${esc(it.name)}を増やす">＋</button></span></div></div>`;
+  }).join('');
+}
+function previewText(s){
+  const pairs=SM.hotPairs(s),sel=IN.map((it,i)=>U.plan[i]?i:-1).filter(i=>i>=0);
+  const hits=sel.filter(i=>SM.isHit(IN[i],pairs)).length;
+  const cover=new Set();sel.forEach(i=>IN[i].addr.forEach(k=>{if(s.press[k]>=50)cover.add(k)}));
+  const combo=1+Math.min(.3,.04*cover.size);
+  return sel.length?`選択中 ${sel.length}施策｜ツボ命中 ${hits}｜複合ボーナス ×${combo.toFixed(2)}（高圧の課題 ${cover.size}種をカバー）`:'施策を選んで予算を配分しましょう。使い切らなかった予算は次のターンに繰り越されます。';
+}
+
+/* ---------- 画面 ---------- */
+function hud(s){
+  const t=s.turn+1,bud=SM.budget(s),dyn=s.pop+s.tour*24;
+  const tile=(l,v,sub)=>`<div class="tile"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const dp=s.pop-SM.POP0;
+  return `<div class="tiles">`+
+   tile('ターン',`${Math.min(t,SM.MAXT)} / ${SM.MAXT}`,s.turn<SM.MAXT?turnLabel(t):'終了')+
+   tile('定住人口',fmt(s.pop)+' 人',sgn(dp)+' 人')+
+   tile('日平均の動的人口',fmt(dyn)+' 人',`観光客 ${fmt(s.tour)}千人/期`)+
+   tile('地域経済の規模',fmt(s.rev)+' 万円',sgn(s.rev-SM.R0)+' 万円')+
+   tile('累計の増収',fmt(s.net)+' 万円','投資 '+fmt(s.spentAll)+' 万円')+
+   `</div>`;
+}
+function introView(){
+  return `<section class="card intro"><span class="eyebrow">特命ミッション</span><h2>佐渡逆転経済作戦</h2>
+  <p>人口流出と地域経済の縮小が続く佐渡市。市長と新潟県知事は、手段を択ばない辣腕マーケター、ブレード株式会社の<b>小森</b>に、島の人口・観光・収支を立て直す全権を託した。あなたが小森になって、8ターン（2年・四季）の経営をする。</p>
+  <div class="brief"><div class="av">小森</div><div><p>「佐渡は人が減り続けてる。でも金山も朱鷺も港もある。あとは配分のセンスだけだ。」</p><p>「課題は一つずつ単独では動かない。<b>少子化、人口減少、人材流出、空き家</b>……関連の強い課題が同時に重いところ、それが今ターンの<b>ツボ</b>だ。そこに効く打ち手は効果が1.5倍になる。」</p></div></div>
+  <div class="rules"><div><b>1 予算を配る</b><span>人口・観光客・産業規模に応じた予算を、10種の打ち手に口数で配分する。</span></div>
+  <div><b>2 ツボを狙う</b><span>課題どうしの関連の強さは、ツボマップと同じ辞書を使う。高圧の課題を広くカバーすると複合ボーナスが付く。</span></div>
+  <div><b>3 想定外に備える</b><span>台風、SNSのバズり、感染症、世界情勢。毎ターン1つ、突発の出来事が起きる。</span></div>
+  <div><b>4 道筋を振り返る</b><span>グラフと課題圧力の推移で、どの打ち手がどう効いたかを確認する。</span></div></div>
+  <div class="seedrow"><label for="seed">展開コード（同じ数字なら、同じ出来事が同じ順で起きます）</label><div><input id="seed" type="number" min="1" max="99999" value="${U.seed}"><button class="btn small" data-a="rnd">ランダム</button></div></div>
+  <div class="actions"><button class="btn primary" data-a="start">ミッション開始（約4分）</button></div></section>`;
+}
+function planView(){
+  const s=U.s,bud=SM.budget(s),cost=planCost(),left=bud-cost;
+  return hud(s)+chartsHtml(s)+`<div class="two">`+
+   `<div><section class="card"><div class="budgetbar"><div><span class="small">今ターンの予算</span><b>${fmt(bud)} 万円</b></div><div class="track"><i style="width:${Math.min(100,cost/bud*100)}%"></i></div><div><span class="small">残り</span><b>${fmt(left)} 万円</b></div></div><div class="small pv">${previewText(s)}</div></section>
+   <div class="icards">${cardsHtml(s)}</div>
+   <div class="actions"><button class="btn primary" data-a="run">この配分で実行（${turnLabel(s.turn+1)}）</button></div></div>`+
+   pressureHtml(s)+`</div>`;
+}
+function resultView(){
+  const s=U.s,r=U.rep,last=s.turn>=SM.MAXT;
+  const dyn1=s.hist[s.hist.length-1].dyn-s.hist[s.hist.length-2].dyn;
+  const hitsTxt=r.hits.length?r.hits.map(i=>`${IN[i].g} ${esc(IN[i].name)}`).join('、'):'なし';
+  const used=IN.map((it,i)=>r.plan[i]?`${it.g} ${esc(it.name)}×${r.plan[i]}`:null).filter(Boolean).join('、')||'投資なし';
+  let comment;
+  if(!r.spent)comment='「今ターンは様子見か。島は待ってくれないぞ。」';
+  else if(r.hits.length>=2)comment='「ツボに二発命中。課題の連鎖を逆回しにできてる。」';
+  else if(r.hits.length===1)comment='「一つはツボに当たった。次は関連する課題をまとめて狙いたい。」';
+  else comment='「ツボを外した。今ターンの組み合わせ表を見直そう。」';
+  const evTone=r.ev.id==='calm'?'':'ev';
+  return hud(s)+`<section class="card result"><span class="eyebrow">TURN ${r.turn} の結果｜${turnLabel(r.turn)}</span><h2>${esc(r.ev.name)}</h2><p class="evtext">${esc(r.ev.text)}</p>
+   <div class="deltas"><div><span>定住人口</span><b>${sgn(r.dPop)} 人</b><small>自然な減少 ${sgn(r.natural)}</small></div><div><span>観光客（期）</span><b>${fmt(r.tour)} 千人</b></div><div><span>この期の増収</span><b>${sgn(r.net)} 万円</b></div><div><span>投資額</span><b>${fmt(r.spent)} 万円</b></div></div>
+   <div class="small">実行した施策：${used}</div><div class="small">ツボ命中：${hitsTxt}　複合ボーナス ×${r.combo.toFixed(2)}</div>
+   <div class="brief slim"><div class="av">小森</div><div><p>${comment}</p></div></div>
+   <div class="actions"><button class="btn primary" data-a="next">${last?'最終報告を見る':'次のターンへ'}</button></div></section>`+chartsHtml(s)+`<div class="two"><div></div>${pressureHtml(s)}</div>`;
+}
+function pathStory(s){
+  const sc=SM.score(s),hitRate=s.allUnits?s.hitUnits/s.allUnits:0;
+  const rank=s.contrib.map((c,i)=>({i,c,v:c.pop*25+c.rev})).filter(x=>x.c.units).sort((a,b)=>b.v-a.v);
+  const top=rank.slice(0,2);const popG=(s.pop-SM.POP0)/SM.POP0*100,revG=(s.rev-SM.R0)/SM.R0*100,env=s.press[9];
+  const parts=[];
+  if(top[0])parts.push(`最大の功労者は「${IN[top[0].i].name}」（人口 ${sgn(top[0].c.pop)}人、増収 ${sgn(top[0].c.rev)}万円相当）${top[1]?`で、次いで「${IN[top[1].i].name}」`:''}でした。`);
+  if(hitRate>=.5)parts.push(`投資の${Math.round(hitRate*100)}%がツボに命中しており、関連の強い課題をまとめて狙う戦い方が、悪循環の逆転につながりました。`);
+  else if(hitRate>=.25)parts.push(`ツボ命中は投資の${Math.round(hitRate*100)}%でした。ツボを意識して配分すると、同じ予算でさらに伸ばせます。`);
+  else parts.push(`ツボ命中は投資の${Math.round(hitRate*100)}%にとどまりました。課題が単独で扱われ、連鎖悪化を止めきれていません。`);
+  if(env>=70)parts.push(`環境圧力が${Math.round(env)}まで上がり、観光と人口に悪影響が出ました。収入と環境のバランスが課題です。`);
+  if(popG>=8&&revG>=40)parts.push(`人口 ${sgn(popG,1)}%、経済規模 ${sgn(revG)}%と、人口と収入が同時に伸びる好循環に入りました。`);
+  else if(popG<0)parts.push(`人口は${sgn(popG,1)}%で、流出の流れを止めきれませんでした。`);
+  else if(revG>=40)parts.push(`経済規模は${sgn(revG)}%と伸びましたが、人口の伸びは${sgn(popG,1)}%でした。収入が先に立つ「稼ぐ島」型の道筋です。`);
+  return parts.join('');
+}
+function endView(){
+  const s=U.s,sc=SM.score(s),hitRate=s.allUnits?s.hitUnits/s.allUnits:0;
+  const m=(l,v,sub)=>`<div class="tile"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const roi=s.spentAll?s.net/s.spentAll:0;
+  const tl=s.log.map(r=>{
+    const used=IN.map((it,i)=>r.plan[i]?`<span class="ig sm" style="--c:${PROBS[it.addr[0]].c}" title="${esc(it.name)}">${it.g}</span>×${r.plan[i]}`:'').join(' ')||'<span class="small">投資なし</span>';
+    return `<tr><td>${r.turn}</td><td>${turnLabel(r.turn)}</td><td>${esc(r.ev.name)}</td><td>${used}</td><td class="num">${r.hits.length}</td><td class="num">${sgn(r.dPop)}</td><td class="num">${sgn(r.net)}</td></tr>`;
+  }).join('');
+  const contrib=s.contrib.map((c,i)=>({i,c})).filter(x=>x.c.units).sort((a,b)=>(b.c.pop*25+b.c.rev)-(a.c.pop*25+a.c.rev));
+  const mx=Math.max(...contrib.map(x=>x.c.pop*25+x.c.rev),1);
+  const cb=contrib.map(x=>`<div class="crow"><span class="ig sm" style="--c:${PROBS[IN[x.i].addr[0]].c}">${IN[x.i].g}</span><span class="cn">${esc(IN[x.i].name)}</span><div class="pbar"><i style="width:${Math.max(3,(x.c.pop*25+x.c.rev)/mx*100)}%;background:var(--accent)"></i></div><span class="cv">人口 ${sgn(x.c.pop)}／増収 ${sgn(x.c.rev)}万円</span></div>`).join('');
+  const heat=`<div class="hm" style="--cols:${s.hist.length}"><div></div>${s.hist.map(h=>`<span class="hh">${h.turn?SEAS[(h.turn-1)%4]:'開始'}</span>`).join('')}`+
+    SM.SP.map(k=>`<div class="hl">${chip(k)}</div>`+s.hist.map(h=>`<span class="hc" style="background:${PROBS[k].c};--o:${(.1+.9*h.press[k]/100).toFixed(2)}"><em>${Math.round(h.press[k])}</em></span>`).join('')).join('')+`</div>`;
+  return hud(s)+`<section class="card result"><span class="eyebrow">最終報告</span><h2>${esc(rankOf(sc))}（スコア ${sc}）</h2>
+   <div class="tiles">${m('定住人口',`${fmt(SM.POP0)} → ${fmt(s.pop)}`,sgn((s.pop-SM.POP0)/SM.POP0*100,1)+'%')}${m('地域経済の規模',`${fmt(SM.R0)} → ${fmt(s.rev)}`,'万円/期')}${m('累計の増収',fmt(s.net)+' 万円','投資 '+fmt(s.spentAll)+' 万円（回収率 '+roi.toFixed(1)+'倍）')}${m('平均の課題圧力',`${Math.round(SM.meanPress({press:SM.P0}))} → ${Math.round(SM.meanPress(s))}`,'低いほど良い')}${m('ツボ命中率',Math.round(hitRate*100)+'%','投資口数ベース')}</div>
+   <p class="story">${pathStory(s)}</p>
+   <div class="actions"><button class="btn primary" data-a="restartSame">同じ展開でもう一度（${U.seed}）</button><button class="btn" data-a="restartNew">新しい展開で遊ぶ</button><button class="btn" data-a="ai" ${U.aiBusy?'disabled':''}>${U.aiBusy?'AIの回答待ち…':'AIに小森の講評を書いてもらう'}</button></div>
+   <div id="aiOut" class="ai" ${U.ai?'':'hidden'}>${esc(U.ai)}</div></section>`+chartsHtml(s)+
+   `<section class="card"><h3>道筋のタイムライン</h3><div class="tw"><table class="tl"><thead><tr><th>#</th><th>時期</th><th>出来事</th><th>投資</th><th>ツボ命中</th><th>人口増減</th><th>増収</th></tr></thead><tbody>${tl}</tbody></table></div></section>`+
+   `<div class="two2"><section class="card"><h3>施策ごとの貢献（概算）</h3>${cb}</section><section class="card"><h3>課題圧力の推移</h3><div class="tw">${heat}</div></section></div>`+commentsView(sc);
+}
+function commentsView(sc){
+  const list=U.comments.slice(0,40).map(c=>`<li><b>${esc(c.name||'匿名')}</b><span class="small">　スコア ${esc(c.score??'-')}（展開コード ${esc(c.seed??'-')}）</span><p>${esc(c.body)}</p></li>`).join('')||'<li class="small">まだコメントはありません。</li>';
+  return `<section class="card"><h3>参加者の感想ボード</h3><p class="small">遊んでみた感想や、あったらいい打ち手・出来事を教えてください。投稿はこのブラウザにだけ保存され、他の人には共有されません。個人情報は書かないでください。</p>
+  <input type="text" id="cname" maxlength="20" placeholder="お名前・ニックネーム（任意）"><textarea id="cbody" maxlength="300" placeholder="例：ツボの考え方が面白かった／環境と収入の板挟みがもっと厳しくてもいい"></textarea>
+  <div class="actions"><button class="btn primary" data-a="post">感想を投稿</button><button class="btn" data-a="copyc">一覧をコピー</button></div><div class="small" id="cmsg"></div><ul class="clist">${list}</ul></section>`;
+}
+function render(){
+  root.innerHTML=U.stage==='intro'?introView():U.stage==='plan'?planView():U.stage==='result'?resultView():endView();
+}
+
+/* ---------- 操作 ---------- */
+root.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==='rnd'){U.seed=Math.floor(Math.random()*90000)+100;$('#seed').value=U.seed}
+  else if(a==='start'){const v=parseInt($('#seed').value,10);U.seed=v>0?v:U.seed;begin()}
+  else if(a==='inc'){const cost=IN[i].cost;if(U.plan[i]<3&&planCost()+cost<=SM.budget(U.s)){U.plan[i]++;render()}}
+  else if(a==='dec'){if(U.plan[i]>0){U.plan[i]--;render()}}
+  else if(a==='run'){U.rep=SM.step(U.s,U.plan);U.stage='result';render();window.scrollTo({top:root.offsetTop-8,behavior:'smooth'})}
+  else if(a==='next'){U.plan=IN.map(()=>0);U.stage=U.s.turn>=SM.MAXT?'end':'plan';U.ai='';render();window.scrollTo({top:root.offsetTop-8,behavior:'smooth'})}
+  else if(a==='restartSame'){begin()}
+  else if(a==='restartNew'){U.seed=Math.floor(Math.random()*90000)+100;U.stage='intro';U.ai='';render()}
+  else if(a==='ai')askAI();
+  else if(a==='post')postComment();
+  else if(a==='copyc')copyComments();
+});
+const $=s=>root.querySelector(s);
+function begin(){U.s=SM.init(U.seed,AFF);U.plan=IN.map(()=>0);U.stage='plan';U.ai='';U.posted=false;render();window.scrollTo({top:root.offsetTop-8,behavior:'smooth'})}
+
+/* ---------- コメント（共有DBがあれば共有、なければこのブラウザだけ） ---------- */
+function loadLocal(){try{return JSON.parse(localStorage.getItem('sado-comments')||'[]')}catch(e){return []}}
+function saveLocal(a){try{localStorage.setItem('sado-comments',JSON.stringify(a.slice(0,100)))}catch(e){}}
+U.comments=loadLocal();
+
+function keepInputs(fn){const n=$('#cname'),b=$('#cbody'),nv=n&&n.value,bv=b&&b.value;fn();if(nv&&$('#cname'))$('#cname').value=nv;if(bv&&$('#cbody'))$('#cbody').value=bv}
+async function postComment(){
+  const body=($('#cbody').value||'').trim(),name=($('#cname').value||'').trim(),msg=$('#cmsg');
+  if(!body){msg.textContent='感想の本文を入力してください。';return}
+  const c={name,body,score:SM.score(U.s),seed:U.seed,ts:Date.now()};
+  U.comments=[c,...U.comments];
+  saveLocal([c,...loadLocal()]);
+  keepInputs(render);$('#cbody').value='';$('#cmsg').textContent='投稿しました（このブラウザに保存）。';
+}
+async function copyComments(){
+  const t=U.comments.map(c=>`[${c.name||'匿名'}｜スコア${c.score}｜展開${c.seed}] ${c.body}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('#cmsg').textContent='一覧をコピーしました。'}catch(e){$('#cmsg').textContent='自動コピーできませんでした。'}
+}
+async function askAI(){
+  if(U.aiBusy)return;U.aiBusy=true;keepInputs(render);
+  const s=U.s;
+  const rows=s.log.map(r=>`T${r.turn}(${turnLabel(r.turn)}) 出来事:${r.ev.name} 投資:${IN.map((it,i)=>r.plan[i]?it.name+'×'+r.plan[i]:'').filter(Boolean).join('、')||'なし'} ツボ命中:${r.hits.length} 人口増減:${Math.round(r.dPop)} 増収:${Math.round(r.net)}万円`).join('\n');
+  const prompt=`あなたは佐渡市の特命を受けたマーケター「小森」です。次の8ターンの経営結果を、小森の口調で、300字以内の講評にしてください。良かった点、惜しかった点、次に試したい一手を各1つ含めてください。数値は下の結果から引用し、見出しや箇条書きは使わず、本文のみを出力してください。\n最終: 定住人口 ${SM.POP0}→${Math.round(s.pop)}、経済規模 ${Math.round(SM.R0)}→${Math.round(s.rev)}万円、累計増収 ${Math.round(s.net)}万円、環境圧力 ${Math.round(s.press[9])}、ツボ命中率 ${Math.round((s.allUnits?s.hitUnits/s.allUnits:0)*100)}%\n${rows}`;
+  try{U.ai=await window.AIBridge.ask({title:'小森の講評',prompt,format:'text'})}
+  catch(e){U.ai=(e&&e.code==='cancelled')?'':'AIの回答を読み取れませんでした。もう一度お試しください。'}
+  U.aiBusy=false;keepInputs(render);
+}
+window.__sado={U,render,begin};
+render();
+})();
+
+</script>
+<script>
+/* 実家じまい 10年シミュレーター
+   区分: [確認済] = 公的資料で確認したルール / [仮置き] = 根拠未確認の概算(画面で上書き可) / [入力] = 本人入力
+   これは法的・税務上の助言ではありません。 */
+(()=>{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const START_YEAR=2027, YEARS=10, MAXACT=2;
+
+/* ---------- 乱数 ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeRolls(seed){const r=rng(seed),out=[];for(let y=0;y<YEARS;y++)out.push({snow:r(),coll:r(),kan:r(),kin:r()});return out}
+
+/* ---------- 既定値 ---------- */
+const DEF={
+  muni:'上越市', builtYear:1975, heirs:3, elapsed:1, registered:false, grave:true,
+  temple:'良好', temp:'迷い',
+  demo:150, graveCost:80, upkeep:30, snow:15, liab:200, landTax:5, regCost:15, furn:30, leaveFee:20
+};
+const TEMP_A={'賛成':70,'迷い':45,'反対':20};
+const ACTS={
+  talk:{n:'家族で話し合う',p:['家'],d:'合意度が上がる。窓口確認の後だと効きやすい(仮置き)'},
+  temple:{n:'菩提寺に相談する',p:['寺'],d:'墓じまいの前提。合意度が少し上がる'},
+  counter:{n:'自治体窓口で補助・期限を確認する',p:['窓'],d:'補助の有無と期限が分かる。解体の前に済ませる'},
+  regist:{n:'相続登記をする',p:['家'],d:'売却・解体の前提。相続人が複数なら合意が要る'},
+  patrol:{n:'見回り・雪下ろしを依頼する',p:['近'],d:'その年の傷みと豪雪被害を抑える(費用がかかる)'},
+  dispose:{n:'売却または解体する',p:['家','窓','近'],d:'維持費と倒壊リスクが止まる。登記と合意が前提'},
+  grave:{n:'墓じまいをする',p:['家','寺'],d:'菩提寺への相談と合意が前提'},
+  coord:{n:'窓口役を1人決める',p:['家'],d:'船頭が多いときの混乱を和らげる'}
+};
+const PNAME={'家':'家族','寺':'菩提寺','窓':'自治体窓口','近':'近隣・業者'};
+
+/* ---------- モデル ---------- */
+function init(I){
+  return {y:0,A:TEMP_A[I.temp],D:I.builtYear<1981?35:20,cost:0,sub:0,
+    registered:I.registered,knows:false,templeOk:false,coord:false,
+    disposed:false,graveDone:!I.grave,kan:false,coll:false,penal:false,deduct:false,log:[],hist:[]};
+}
+function need(I){return I.heirs>=2?50:20}
+function stepYear(I,s,acts,rolls,verbose=true){
+  const L=[],r=rolls[s.y],yr=START_YEAR+s.y;let patrol=false;
+  const parties=new Set();
+  acts=acts.slice(0,MAXACT);
+  for(const a of acts){
+    const A=ACTS[a];A.p.forEach(p=>parties.add(p));
+    switch(a){
+      case 'talk': s.A=Math.min(100,s.A+(s.knows?15:8));L.push('家族で話し合った(合意度 +'+(s.knows?15:8)+')');break;
+      case 'temple': s.templeOk=true;s.A=Math.min(100,s.A+3);L.push('菩提寺に相談した');break;
+      case 'counter': s.knows=true;
+        L.push(I.muni==='上越市'?'窓口で確認: 解体費の1/2(上限50万円)・家財処分費の1/2(上限10万円)の補助が使える[確認済・上越市]':'窓口で確認: この試作では上越市以外の補助を確認できていないため、補助なしで計算[未確認]');break;
+      case 'regist':
+        if(s.registered){L.push('相続登記は済んでいる');break}
+        if(s.A<need(I)){L.push('相続登記: 合意が足りず進まなかった(必要な合意度 '+need(I)+')');break}
+        s.registered=true;s.cost+=I.regCost;L.push('相続登記を完了('+I.regCost+'万円[仮置き])');break;
+      case 'patrol': patrol=true;s.cost+=I.snow;L.push('見回り・雪下ろしを依頼('+I.snow+'万円[仮置き])');break;
+      case 'dispose':
+        if(s.disposed){L.push('すでに処分済み');break}
+        if(!s.registered){L.push('売却・解体: 先に相続登記が必要で、進まなかった');break}
+        if(s.A<need(I)){L.push('売却・解体: 合意が足りず進まなかった(必要な合意度 '+need(I)+')');break}
+        {let c=I.demo+I.furn,off=0;
+         if(I.muni==='上越市'&&s.knows){off=Math.min(50,I.demo/2)+Math.min(10,I.furn/2)}
+         s.cost+=c-off;s.sub+=off;s.disposed=true;
+         L.push('売却・解体を実行(費用 '+c+'万円[仮置き]'+(off?' − 補助 '+off+'万円[確認済]':'')+')');
+         if(s.y===0&&I.elapsed<=2&&s.knows){s.deduct=true;L.push('3,000万円特別控除(相続人'+(I.heirs<=2?'2名以下は3,000万円':'3名以上は2,000万円')+')の対象になりうる。要件は税務署・窓口で要確認[確認済ルール・要件の一部は未確認]')}
+         else if(s.y===0&&!s.knows){L.push('窓口確認をしていないため、特別控除の可否が不明なまま進んだ')}
+         else if(s.y>0){L.push('譲渡の期限(令和9年12月31日)を過ぎており、特別控除は使えない[確認済ルール]')}}
+        break;
+      case 'grave':
+        if(s.graveDone){L.push('墓じまいは済んでいる/対象外');break}
+        if(!s.templeOk){L.push('墓じまい: 菩提寺に相談していないため、進まなかった');break}
+        if(s.A<need(I)){L.push('墓じまい: 合意が足りず進まなかった');break}
+        {let c=I.graveCost+(I.temple==='疎遠'?I.leaveFee:0);s.cost+=c;s.graveDone=true;L.push('墓じまいを実行('+c+'万円[仮置き])')}break;
+      case 'coord': s.coord=true;s.A=Math.min(100,s.A+5);L.push('窓口役を決めた(合意度 +5、船頭の混乱が半減)');break;
+    }
+  }
+  /* 船頭 */
+  if(parties.size>3){const d=s.coord?4:8;s.A=Math.max(0,s.A-d);L.push('関係者が'+parties.size+'者同時に動き、調整が崩れた(合意度 −'+d+'[仮置き])')}
+  /* 年末: 維持と傷み */
+  if(!s.disposed){
+    s.cost+=I.upkeep;
+    if(s.kan){const ex=I.landTax*2.5;s.cost+=ex;L.push('勧告により固定資産税が3〜4倍(中間3.5倍で追加 '+ex+'万円)[確認済ルール・金額は仮置き]')}
+    s.D+=patrol?2:4;
+    const pS=patrol?0.12:0.25;
+    if(r.snow<pS){const d=patrol?6:15;s.D+=d;L.push(yr+'年: 豪雪で傷みが進んだ(+'+d+')[発生確率は仮置き]')}
+    s.D=Math.min(100,s.D);
+    if(!s.kan&&s.D>=50){const p=0.1+0.01*(s.D-50);if(r.kan<p){s.kan=true;L.push(yr+'年: 管理不全空家として勧告を受けた[確率は仮置き]。住宅用地の特例が外れる')}}
+    if(!s.coll&&s.D>=60){const p=Math.min(0.35,0.03+0.01*(s.D-60));if(r.coll<p){s.coll=true;s.cost+=I.liab;s.A=Math.max(0,s.A-10);L.push(yr+'年: 倒壊して近隣に被害(賠償 '+I.liab+'万円[仮置き])、家族の合意度 −10')}}
+  }
+  /* 家族の揺れ */
+  const drift=Math.round((r.kin-0.5)*12)-(acts.includes('talk')?0:2);
+  s.A=Math.max(0,Math.min(100,s.A+drift));
+  if(drift<=-4)L.push('きょうだいや親族の意見が揺れた(合意度 '+drift+')');
+  /* 登記期限 */
+  const dd=Math.max(0,2-I.elapsed);
+  if(!s.registered&&s.y>=dd&&!s.penal){s.penal=true;L.push('相続登記の期限(取得を知った日から3年)を過ぎた。正当な理由がなければ10万円以下の過料の対象になりうる[確認済ルール・期限の起算は簡略]')}
+  s.cost=Math.round(s.cost*10)/10;
+  s.hist.push({yr,cost:s.cost,D:s.D,A:s.A});
+  s.log.push({yr,lines:L});
+  s.y++;
+  return s;
+}
+function runPlan(I,plan,seed,shift=0){
+  const s=init(I),rolls=makeRolls(seed);
+  for(let y=0;y<YEARS;y++){const idx=y-shift;stepYear(I,s,(idx>=0&&plan[idx])?plan[idx]:[],rolls)}
+  return s;
+}
+function pct(a,p){const b=a.slice().sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(p*(b.length-1)))]}
+function mc(I,plan,n=300){
+  const act=[],idle=[],late=[],cAct=[],cIdle=[],cLate=[];
+  for(let k=1;k<=n;k++){
+    const a=runPlan(I,plan,1000+k),b=runPlan(I,[],1000+k),c=runPlan(I,plan,1000+k,1);
+    act.push(a.cost);idle.push(b.cost);late.push(c.cost);cAct.push(+a.coll);cIdle.push(+b.coll);cLate.push(+c.coll);
+  }
+  const m=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return {act:[pct(act,.1),pct(act,.5),pct(act,.9)],idle:[pct(idle,.1),pct(idle,.5),pct(idle,.9)],late:[pct(late,.1),pct(late,.5),pct(late,.9)],
+    collA:m(cAct),collI:m(cIdle),collL:m(cLate)};
+}
+
+/* ---------- UI ---------- */
+const root=$('#viewJ');
+let I={...DEF},S=null,plan=[],seed=2027,pick=[];
+const tag=(t)=>`<span class="jtag ${t}">${t==='k'?'確認済':t==='r'?'仮置き':'入力'}</span>`;
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function numIn(k,label,kind,unit='万円'){return `<label class="jrow"><span>${label} ${tag(kind)}</span><input type="number" data-k="${k}" value="${I[k]}" min="0" step="5"><em>${unit}</em></label>`}
+function selIn(k,label,opts){return `<label class="jrow"><span>${label} ${tag('i')}</span><select data-k="${k}">${opts.map(o=>{const cur=(typeof I[k]==='boolean')?(I[k]?'はい':'いいえ'):String(I[k]);return `<option${cur===String(o)?' selected':''}>${o}</option>`}).join('')}</select></label>`}
+
+function renderSetup(){
+  root.innerHTML=`
+  <div class="jwrap">
+  <section class="jcard">
+    <h2>ケーススタディ「実家じまい」10年シミュレーター</h2>
+    <p class="jlead">新潟の人口流出で、実家と墓が残される場面を、年ごとに10年分たどります。課題は4つ(人材流出・空き家・後継者不足・伝統文化の承継)に絞り、関係者は家族・菩提寺・自治体窓口・近隣/業者の4者です。</p>
+    <p class="jwarn">これは法的・税務上の助言ではありません。制度の適用は必ず窓口・税務署・司法書士で確認してください。費用と確率の多くは <span class="jtag r">仮置き</span> で、画面で書き換えられます。入力した内容は端末内だけで処理され、外部には送信されません。</p>
+    <div class="jgrid">
+      <div>
+        <h3>あなたの状況 ${tag('i')}</h3>
+        ${selIn('muni','実家のある市町村',['上越市','十日町市','佐渡市','長岡市','新潟市','その他'])}
+        ${selIn('builtYear','建築年(西暦)',[1960,1970,1975,1981,1990,2000])}
+        ${selIn('heirs','相続人の人数',[1,2,3,4])}
+        ${selIn('elapsed','相続からの経過年数',[0,1,2,3])}
+        ${selIn('registered','相続登記は済んでいる',['いいえ','はい'])}
+        ${selIn('grave','お墓がある(墓じまいの対象)',['はい','いいえ'])}
+        ${selIn('temple','菩提寺との関係',['良好','疎遠'])}
+        ${selIn('temp','きょうだいの意向',['賛成','迷い','反対'])}
+      </div>
+      <div>
+        <h3>費用の置き方 ${tag('r')}</h3>
+        <p class="jmini">見積りが取れたら、ここを実額に差し替えてください。</p>
+        ${numIn('demo','解体費','r')}
+        ${numIn('furn','家財の処分費','r')}
+        ${numIn('graveCost','墓じまい費用','r')}
+        ${numIn('leaveFee','離檀料(疎遠の場合のみ)','r')}
+        ${numIn('upkeep','空き家の年間維持費','r')}
+        ${numIn('snow','見回り・雪下ろし(年)','r')}
+        ${numIn('landTax','土地の固定資産税(年)','r')}
+        ${numIn('regCost','相続登記の費用','r')}
+        ${numIn('liab','倒壊時の賠償','r')}
+      </div>
+    </div>
+    <div class="jbtns"><button class="jbtn pri" id="jStart">この条件で10年を始める</button></div>
+    <details class="jrules"><summary>${tag('k')} この試作が前提にしている確認済ルール</summary>
+      <ul>
+        <li>相続登記は、取得を知った日から3年以内。正当な理由なく怠ると10万円以下の過料(2024年4月1日施行)</li>
+        <li>空き家の3,000万円特別控除: 相続人2名以下は3,000万円、3名以上は2,000万円。耐震改修または取壊しが必要。令和9年12月31日までの譲渡</li>
+        <li>管理不全空家の勧告で、住宅用地特例が外れ、土地の固定資産税が3〜4倍になる(2023年12月改正)</li>
+        <li>上越市の補助: 解体費の1/2(上限50万円)・家財処分費の1/2(上限10万円)。他の市町村の補助は未確認</li>
+        <li>墓じまいは、新しい納骨先の確保 → 改葬許可の申請 → 遺骨の移転、の順</li>
+      </ul>
+      <p class="jmini">出典と未確認事項は、設計書の「確認済みの事実」の表にまとめています。</p>
+    </details>
+  </section></div>`;
+  root.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{
+    const k=el.dataset.k;let v=el.value;
+    if(k==='registered')v=(v==='はい');
+    else if(k==='grave')v=(v==='はい');
+    else if(['muni','temple','temp'].includes(k)){}
+    else v=Number(v);
+    I[k]=v;
+  }));
+  $('#jStart').addEventListener('click',begin);
+}
+
+function begin(){S=init(I);plan=[];pick=[];seed=2027;S._rolls=makeRolls(seed);renderYear()}
+
+function bar(label,v,cls,note=''){return `<div class="jbar"><span>${label}</span><div class="jtrack"><i class="${cls}" style="width:${v}%"></i></div><b>${Math.round(v)}</b><em>${note}</em></div>`}
+
+function blocked(a){
+  if(a==='regist'&&S.registered)return '登記は済んでいます';
+  if(a==='dispose'&&S.disposed)return '処分済みです';
+  if(a==='grave'&&S.graveDone)return '対象外または済みです';
+  if(a==='coord'&&S.coord)return '決めてあります';
+  return '';
+}
+function renderYear(){
+  const yr=START_YEAR+S.y;
+  const last=S.log[S.log.length-1];
+  const warn=[];
+  if(yr===2027)warn.push('特別控除の譲渡期限は令和9年(2027年)12月31日です。今年が最後の年です');
+  const dd=Math.max(0,2-I.elapsed);
+  if(!S.registered&&S.y<=dd)warn.push('相続登記の期限まで、あと '+(dd-S.y+1)+' 年(簡略計算)');
+  root.innerHTML=`
+  <div class="jwrap">
+  <section class="jcard">
+    <div class="jhead"><h2>${yr}年(${S.y+1}年目 / ${YEARS}年)</h2><button class="jbtn" id="jReset">条件を変える</button></div>
+    ${warn.length?`<p class="jwarn">${warn.map(esc).join('<br>')}</p>`:''}
+    <div class="jstat">
+      ${bar('家族の合意度',S.A,'a','必要:'+need(I)+'以上で売却・登記・墓じまいが進む')}
+      ${bar('家の傷み',S.D,'d',S.disposed?'処分済み':S.kan?'勧告中':'')}
+      <div class="jbar"><span>これまでの費用</span><b class="jcost">${S.cost}万円</b><em>${S.sub?'(補助 '+S.sub+'万円を差し引き済み)':''}</em></div>
+    </div>
+    ${last?`<div class="jlog"><b>昨年のできごと(${last.yr}年)</b><ul>${last.lines.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>特になし</li>'}</ul></div>`:''}
+    <h3>今年の行動(最大${MAXACT}つ)</h3>
+    <div class="jacts">${Object.keys(ACTS).map(a=>{
+      const b=blocked(a),on=pick.includes(a),dis=!!b||(!on&&pick.length>=MAXACT);
+      return `<label class="jact${on?' on':''}${dis?' off':''}"><input type="checkbox" data-a="${a}" ${on?'checked':''} ${dis?'disabled':''}>
+        <span><b>${ACTS[a].n}</b><small>関わる人: ${ACTS[a].p.map(p=>PNAME[p]).join('・')}</small><small>${esc(b||ACTS[a].d)}</small></span></label>`}).join('')}
+    </div>
+    <p class="jmini">同じ年に動かす関係者が4者になると、調整が崩れて合意度が下がります。窓口役を決めると、その悪影響が半分になります。</p>
+    <div class="jbtns"><button class="jbtn pri" id="jNext">${S.y+1<YEARS?'この内容で次の年へ':'10年を締めて結果を見る'}</button></div>
+  </section></div>`;
+  root.querySelectorAll('[data-a]').forEach(el=>el.addEventListener('change',()=>{
+    const a=el.dataset.a;pick=el.checked?[...pick,a]:pick.filter(x=>x!==a);renderYear()}));
+  $('#jNext').addEventListener('click',()=>{
+    plan.push(pick.slice());stepYear(I,S,pick,S._rolls);pick=[];
+    S.y>=YEARS?renderResult():renderYear()});
+  $('#jReset').addEventListener('click',renderSetup);
+}
+
+function fmt(a){return `${a[1]}万円(幅 ${a[0]}〜${a[2]})`}
+function renderResult(){
+  const idle=runPlan(I,[],seed),M=mc(I,plan);
+  const flag=(b,t)=>b?`<li>${t}</li>`:'';
+  const sum=(s,t)=>`<div class="jres"><h3>${t}</h3><div class="jbig">${s.cost}万円</div>
+    <ul>
+    <li>家の状態: ${s.disposed?'処分済み':'空き家のまま(傷み '+s.D+')'}</li>
+    ${flag(s.kan,'管理不全空家の勧告を受けた(固定資産税が3〜4倍)')}
+    ${flag(s.coll,'倒壊して近隣に被害')}
+    ${flag(s.penal,'相続登記の期限を過ぎた(過料の対象になりうる)')}
+    ${flag(s.deduct,'3,000万円特別控除の対象になりうる(要件は要確認)')}
+    <li>墓: ${s.graveDone?(I.grave?'墓じまい済み':'対象外'):'そのまま(承継者未定)'}</li>
+    <li>家族の合意度: ${s.A}</li></ul></div>`;
+  root.innerHTML=`
+  <div class="jwrap">
+  <section class="jcard">
+    <h2>10年後の結果</h2>
+    <div class="jcmp">${sum(S,'あなたの行動')}${sum(idle,'何もしなかった場合')}</div>
+    <p class="jwarn">同じ乱数(同じ豪雪・同じ家族の揺れ)で並べています。費用の差は <b>${Math.round((idle.cost-S.cost)*10)/10}万円</b> ですが、費用の多くは <span class="jtag r">仮置き</span> なので、数値は見積りで差し替えるまで目安です。</p>
+    <h3>乱数を300通り変えた場合(同じ計画の範囲)</h3>
+    <table class="jtab"><tr><th></th><th>費用の中央値(10〜90%)</th><th>倒壊が起きた割合</th></tr>
+      <tr><td>この計画</td><td>${fmt(M.act)}</td><td>${Math.round(M.collA*100)}%</td></tr>
+      <tr><td>1年遅らせて同じ計画</td><td>${fmt(M.late)}</td><td>${Math.round(M.collL*100)}%</td></tr>
+      <tr><td>何もしない</td><td>${fmt(M.idle)}</td><td>${Math.round(M.collI*100)}%</td></tr></table>
+    <p class="jmini">倒壊・勧告・豪雪の確率は <span class="jtag r">仮置き</span> で、実測ではありません。「1年遅らせた場合」は、特別控除の期限(令和9年末)を過ぎる影響も含みます。</p>
+    <h3>10年のできごと</h3>
+    <div class="jlog">${S.log.map(g=>`<b>${g.yr}年</b><ul>${g.lines.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>特になし</li>'}</ul>`).join('')}</div>
+    <div class="jbtns"><button class="jbtn pri" id="jAgain">同じ条件でもう一度</button><button class="jbtn" id="jReset2">条件を変える</button></div>
+  </section></div>`;
+  $('#jAgain').addEventListener('click',begin);
+  $('#jReset2').addEventListener('click',renderSetup);
+}
+
+renderSetup();
+window.__jisseika={DEF,init,stepYear,runPlan,mc,ACTS,get I(){return I},set I(v){I=v}};
+})();
+
+</script>
+<script>
+/* ケーススタディ「奨学金とバイトの4年」
+   区分: [確認済] 公的資料で確認 / [仮置き] 根拠未確認の概算(画面で上書き可) / [入力] 本人入力
+   思考実験であり、金銭・法律・医療の助言ではありません。誰かを責める設計にもしません。 */
+(()=>{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const SEM=['2年前期','2年後期','3年前期','3年後期','4年前期','4年後期'], MAXACT=2;
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeRolls(seed){const r=rng(seed),o=[];for(let i=0;i<SEM.length;i++)o.push({exam:r(),sick:r(),cost:r(),fam:r(),shift:r()});o.firm=r();return o}
+
+const DEF={loan:5,allow:1,expense:17,work:22,night:60,wage:1108,cash0:10,salIn:20,salOut:23,club:6,clubFee:0.5,home:'in',fit:50,hl0:20,hl1:60,pf:1};
+const ACTS={
+  dropClub:{n:'課外活動(部活・サークル等)を週3時間減らす',p:[],d:'睡眠と学業は戻るが、活動のつながりや就活での話題が減る'},
+  talk:{n:'実家(祖父母の家を含む)の将来を家族と話す',p:[],d:'帰る場所をどうするか、家族の考えを知る。時間は少し取られる'},
+  reduceWork:{n:'バイトを週5時間減らす',p:[],d:'睡眠と学業は戻るが、収入が減る'},
+  dropNight:{n:'深夜・休日のシフトを減らす',p:[],d:'睡眠は戻るが、時給の高い時間帯を手放す(深夜割増25%は要確認)'},
+  rest:{n:'休む半期にする(睡眠を守る日を決める)',p:[],d:'ストレスが下がる。バイトを週3時間減らす想定'},
+  borrow:{n:'奨学金の月額を2万円増やす',p:[],d:'手元は楽になるが、卒業後の返還が増える(増額の可否は要確認)'},
+  counsel:{n:'大学の学生支援窓口に相談する',p:['大学'],d:'返還の猶予・減額、授業料の支援を確認する。気持ちも少し軽くなる'},
+  career:{n:'キャリアセンターで県内企業と返還支援を調べる',p:['大学','企業'],d:'県内企業の情報と、返還支援のある企業を知る'},
+  intern:{n:'県内企業の有給インターンに参加する',p:['企業'],d:'就職先の情報と準備が進む。時間は取られる'},
+  municipality:{n:'県・市の支援制度を調べる',p:['自治体'],d:'県の返還支援(企業向け・令和9年度開始)などを確認する'},
+  hub:{n:'相談先を1つ(キャリアセンター)に決める',p:['大学'],d:'複数の窓口に当たる負担が半分になる'}
+};
+
+function init(I){
+  return {t:0,work:I.work,night:I.night/100,loan:I.loan,cash:I.cash0,debt:I.loan*12,
+    club:I.club,sleep:7,study:75,stress:30,info:0,job:5,knows:false,hub:false,firm:false,short:0,log:[],hist:[]};
+}
+function sleepOf(s){return Math.max(3.5,Math.min(8,7.4-0.085*s.work-0.5*s.night*(s.work/20)-0.05*s.club))}
+
+function step(I,s,acts,rolls){
+  const r=rolls[s.t],L=[];acts=acts.slice(0,MAXACT);const parties=new Set();let extraStress=0,extraStudy=0;
+  for(const a of acts){
+    ACTS[a].p.forEach(p=>parties.add(p));
+    switch(a){
+      case 'dropClub': s.club=Math.max(0,s.club-3);L.push('課外活動を週'+s.club+'時間にした');break;
+      case 'talk': s.talk=true;extraStudy-=1;extraStress-=2;L.push('実家の将来について家族と話した[家族の意向は本人が決められない。話すことで見えるだけ]');break;
+      case 'reduceWork': s.work=Math.max(0,s.work-5);L.push('バイトを週'+s.work+'時間にした');break;
+      case 'dropNight': s.night=Math.max(0,s.night-.3);L.push('深夜・休日のシフトの割合を'+Math.round(s.night*100)+'%にした');break;
+      case 'rest': s.work=Math.max(0,s.work-3);extraStress-=8;L.push('休む半期にした(バイト週'+s.work+'時間)');break;
+      case 'borrow': s.loan=Math.min(8,s.loan+2);L.push('奨学金の月額を'+s.loan+'万円にした[増額の可否は要確認]');break;
+      case 'counsel': s.knows=true;extraStudy-=1;extraStress-=6;L.push('学生支援窓口で、返還の猶予・減額や授業料の支援があることを確認した[制度の内容は大学・JASSOで要確認]');break;
+      case 'career': extraStudy-=2;s.info=Math.min(100,s.info+25);s.job=Math.min(100,s.job+15);extraStress+=2;L.push('キャリアセンターで県内企業と返還支援の情報を集めた');break;
+      case 'intern': extraStudy-=4;s.info=Math.min(100,s.info+30);s.job=Math.min(100,s.job+25);extraStress+=3;L.push('県内企業の有給インターンに参加した');break;
+      case 'municipality': extraStudy-=1;s.info=Math.min(100,s.info+10);L.push('県の返還支援を確認した(企業向け・令和9年度から補助。学生への支給は参加企業の制度次第)[確認済]');break;
+      case 'hub': s.hub=true;s.info=Math.min(100,s.info+5);L.push('相談先をキャリアセンターに一本化した');break;
+    }
+  }
+  if(parties.size>=3){const d=s.hub?4:8;extraStress+=d;L.push('大学・企業・自治体の3者に同時に当たり、調整で疲れた(ストレス +'+d+')[仮置き]')}
+  /* お金: 1半期=26週 */
+  const rate=I.wage*(1+0.25*s.night);
+  const wage=s.work*26*rate/10000;
+  let fam=I.allow;if(r.fam<0.1){fam=Math.max(0,fam-1);L.push('仕送りが月1万円減った[仮置き]')}
+  let net=wage+fam*6+s.loan*6-I.expense*6-(s.club>0?I.clubFee:0);
+  s.debt+=s.loan*6;
+  if(r.cost<0.25){net-=5;L.push('急な出費があった(5万円)[仮置き]')}
+  s.cash+=net;
+  let short=false;if(s.cash<0){short=true;s.short+=-s.cash;L.push('生活費が足りない状態になった(不足 '+Math.round(-s.cash)+'万円)。実際は家族への相談や借入が必要になる');s.cash=0}
+  /* 睡眠・学業・ストレス */
+  s.sleep=sleepOf(s);
+  if(r.shift<0.2&&s.night>0.3){s.sleep=Math.max(3.5,s.sleep-0.3);L.push('シフトが急に変わり、さらに睡眠が削れた[仮置き]')}
+  let stTarget=20+1.2*Math.max(0,s.work-10)+9*Math.max(0,7-s.sleep)+0.15*(100-s.study)+(s.t>=3?0.15*(100-s.job):0)+(short?12:0)+0.6*s.club+extraStress;
+  let sdTarget=80-1.3*Math.max(0,s.work-12)-6*Math.max(0,6.5-s.sleep)-(short?6:0)-0.8*Math.max(0,s.club-4)+extraStudy;
+  if(I.home!=='none'&&s.t%2===1&&r.fam<0.3){sdTarget-=4;stTarget+=3;s.sleep=Math.max(3.5,s.sleep-0.3);L.push('冬に雪下ろしで実家に帰った。シフトや課題と重なった[仮置き・雪下ろしの頻度は聞き取りで確認]')}
+  if(r.exam<0.35&&s.work>15){sdTarget-=8;stTarget+=4;L.push('試験期とシフトが重なった[仮置き]')}
+  const pSick=0.05+0.01*Math.max(0,s.stress-50);
+  if(r.sick<pSick){sdTarget-=10;s.cash=Math.max(0,s.cash-3);L.push('体調を崩した(学業 −10、医療費 3万円)[仮置き]')}
+  s.study=Math.max(0,Math.min(100,0.5*s.study+0.5*sdTarget));
+  s.stress=Math.max(0,Math.min(100,0.5*s.stress+0.5*stTarget));
+  if(s.stress>=70)L.push('ストレスが高い状態です。大学の学生相談窓口などに、一度話してみる選択肢があります(これは診断ではありません)');
+  s.hist.push({sem:SEM[s.t],sleep:s.sleep,study:s.study,stress:s.stress,cash:s.cash,debt:s.debt,work:s.work});
+  s.log.push({sem:SEM[s.t],lines:L});
+  s.t++;return s;
+}
+
+/* 卒業後6年の返還負担(県内/県外)。定額=総額/180回 [確認済(無利子・15年の例)] */
+function grad(I,s,rolls){
+  const fixed=Math.round(s.debt*10000/180);
+  const p0=(s.info>=50?0.7:s.info>=25?0.3:0.05)*I.pf*(I.home==='rural'?0.6:1);const p=Math.min(1,p0);
+  const found=rolls.firm<p;
+  const sup=found?Math.round(100000/12):0;/* 企業の支援は年10万円と仮置き(県の補助の年上限) */
+  const mk=(sal,local)=>{
+    const net=Math.round(sal*10000*0.8);
+    const idr=Math.max(2000,Math.round(sal*12*10000*0.55*0.09/12));/* 所得連動: 前年の課税所得の9%/12、最低2,000円 [確認済]。課税所得=年収の55%は仮置き */
+    const sp=(local&&found)?sup:0;
+    const pay=Math.max(0,fixed-sp);
+    const hs=(local&&I.home==='in')?40000:0;/* 実家から通えば住居費が浮く(月4万円と仮置き) */
+    return {sal,net,fixed,idr,sp,pay,hs,ratio:pay/net,left:net-pay+hs};
+  };
+  const gap=I.salOut-I.salIn;
+  const sat=Math.max(0,Math.min(100,50+0.25*s.info+(found?10:0)+0.3*(I.fit-50)-6*gap-0.15*(s.stress-50)+(s.talk?5:0)+(I.home!=='none'?5:0)));
+  const pOut=Math.max(0.1,Math.min(0.9,1-sat/100));
+  const pLost=I.home==='none'?null:Math.min(0.95,(I.hl0+(I.hl1-I.hl0)*pOut/0.9)/100);
+  return {fixed,found,p,sat,pOut,pLost,local:mk(I.salIn,true),out:mk(I.salOut,false)};
+}
+
+function run(I,plan,seed,shift=0){
+  const s=init(I),rolls=makeRolls(seed);
+  for(let t=0;t<SEM.length;t++){const i=t-shift;step(I,s,(i>=0&&plan[i])?plan[i]:[],rolls)}
+  s.g=grad(I,s,rolls);return s;
+}
+function pct(a,p){const b=a.slice().sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(p*(b.length-1)))]}
+function mc(I,plan,n=300){
+  const get=(sh,pl)=>{const o={sleep:[],study:[],stress:[],ratio:[],pOut:[],pLost:[],found:0};
+    for(let k=1;k<=n;k++){const s=run(I,pl,3000+k,sh);const m=a=>a.reduce((x,y)=>x+y.sleep,0)/a.length;
+      o.sleep.push(s.hist.reduce((x,h)=>x+h.sleep,0)/s.hist.length);o.study.push(s.hist.reduce((x,h)=>x+h.study,0)/s.hist.length);
+      o.stress.push(Math.max(...s.hist.map(h=>h.stress)));o.ratio.push(s.g.local.ratio*100);o.pOut.push(s.g.pOut*100);o.pLost.push((s.g.pLost==null?0:s.g.pLost)*100);o.found+=+s.g.found}
+    o.found/=n;return o};
+  const f=a=>[pct(a,.1),pct(a,.5),pct(a,.9)].map(v=>Math.round(v*10)/10);
+  const a=get(0,plan),b=get(0,[]),c=get(1,plan);
+  const sum=o=>({sleep:f(o.sleep),study:f(o.study),stress:f(o.stress),ratio:f(o.ratio),pOut:f(o.pOut),pLost:f(o.pLost),found:o.found});
+  return {plan:sum(a),idle:sum(b),late:sum(c)};
+}
+
+/* 感度分析: 仮置きを動かしても「選択の方が何も変えないより良い」かを確認する */
+function sens(I0,plan,seed){
+  const base=(I)=>{const a=run(I,plan,seed),b=run(I,[],seed);
+    const mx=s=>Math.max(...s.hist.map(h=>h.stress)),av=s=>s.hist.reduce((x,h)=>x+h.sleep,0)/s.hist.length;
+    return {dStress:mx(a)-mx(b),dSleep:av(a)-av(b),dPOut:(a.g.pOut-b.g.pOut)*100,dDebt:a.debt-b.debt,dShort:a.short-b.short}};
+  const V=[['仕送り(0〜3万円)','allow',[0,3]],['毎月の支出(±3万円)','expense',[I0.expense-3,I0.expense+3]],['企業に出会える確率(×0.5〜×1.5)','pf',[0.5,1.5]],['県内企業の働きがい(20〜80)','fit',[20,80]]];
+  const rows=V.map(([n,k,vals])=>({n,res:vals.map(v=>({v,...base({...I0,[k]:v})}))}));
+  return {base:base(I0),rows};
+}
+/* ---------- UI ---------- */
+const root=$('#viewG');
+let I={...DEF},S=null,R=null,plan=[],pick=[],seed=2027;
+const tag=t=>`<span class="jtag ${t}">${t==='k'?'確認済':t==='r'?'仮置き':'入力'}</span>`;
+const num=(k,label,kind,unit,step=1)=>`<label class="jrow"><span>${label} ${tag(kind)}</span><input type="number" data-k="${k}" value="${I[k]}" min="0" step="${step}"><em>${unit}</em></label>`;
+
+function setup(){
+  root.innerHTML=`<div class="jwrap"><section class="jcard">
+  <h2>ケーススタディ「奨学金とバイトの4年」</h2>
+  <p class="jlead">奨学金を借りながら、学業とバイトを両立し、睡眠を削っている大学生(架空の人物・アオイさん)の2年前期から4年後期までを、半期ごとにたどります。重なる課題は4つ(①奨学金返済・バイト・課外活動の時間の取り合い ②実家(祖父母の家を含む)という帰る場所 ③県内企業の賃金・働きがい ④それを支える地域の産業政策)、関わる人は本人・大学・県内企業・自治体の4者です(家族は入力条件で、関係者には数えません)。</p>
+  <p class="jwarn">これは思考実験であり、金銭・法律・医療の助言ではありません。バイトを減らすべき、奨学金を借りるべきではない、といった結論は出しません。多くの数値は <span class="jtag r">仮置き</span> で、画面で書き換えられます。入力は端末内だけで処理し、外部には送信しません。</p>
+  <div class="jgrid"><div>
+    <h3>アオイさんの生活 ${tag('i')}</h3>
+    ${num('loan','奨学金の月額(無利子)','i','万円/月')}
+    ${num('allow','仕送り','r','万円/月')}
+    ${num('expense','毎月の支出(学費・家賃・生活費)','r','万円/月')}
+    <p class="jmini">全国の国立大学・下宿の学生生活費は年180.07万円(月15.0万円)が平均 ${tag('k')}(令和6年度、JASSO)。</p>
+    ${num('work','バイトの週の時間','i','時間/週')}
+    ${num('night','うち深夜・休日の割合','i','%')}
+    ${num('wage','時給','k','円')}
+    <p class="jmini">新潟県の最低賃金は1,108円(令和8年10月1日〜、前年1,050円)${tag('k')}。</p>
+    ${num('cash0','手元の貯蓄','r','万円')}
+    ${num('club','課外活動(部活・サークル等)の週の時間','i','時間/週')}
+    ${num('clubFee','課外活動の費用(部費・遠征等)','r','万円/半期',0.1)}
+    <h3>帰る場所(実家) ${tag('i')}</h3>
+    <label class="jrow"><span>実家の所在 ${tag('i')}</span><select data-k="home"><option value="in"${I.home==='in'?' selected':''}>県内・通える圏内に求人が多い</option><option value="rural"${I.home==='rural'?' selected':''}>県内・通える圏内に求人が少ない(中山間・離島等)</option><option value="none"${I.home==='none'?' selected':''}>県外、または帰る実家はない</option></select></label>
+    ${num('fit','県内企業の働きがいの見立て(0〜100)','r','点')}
+    ${num('hl0','県内就職の場合に実家が空く確率','r','%')}
+    ${num('hl1','県外就職の場合に実家が空く確率','r','%')}
+    <p class="jmini">実家が空く確率は、根拠となる統計が未確認の<b>仮説</b>です。家族の意向や高齢化にも左右され、就職先だけで決まるわけではありません。実際の値は聞き取りで確認してください。</p>
+  </div><div>
+    <h3>卒業後の見立て ${tag('r')}</h3>
+    ${num('salIn','県内就職の初任給(額面)','r','万円/月',0.5)}
+    ${num('salOut','県外就職の初任給(額面)','r','万円/月',0.5)}
+    <p class="jmini">県内外の初任給の差は未確認です。求人票の実額に差し替えてください。</p>
+    <h3>この試作で確認済みの根拠</h3>
+    <ul class="jmini" style="margin-left:18px">
+      <li>大学生の奨学金受給率51.1%、アルバイト従事率86.4%(全国)</li>
+      <li>県内の大学・専門学校等の卒業者の県内就職は49.5%、1986年以来初の5割割れ</li>
+      <li>県の返還支援: Uターン向けの認定は令和8年度で終了。企業向けは令和9年度から(年上限10万円・6年・最大60万円)</li>
+      <li>返還月額の例: 貸与総額240万円(無利子)で定額 月13,333円、所得連動は初回6,667円</li>
+    </ul>
+  </div></div>
+  <div class="jbtns"><button class="jbtn pri" id="gStart">この設定で4年を始める</button></div></section></div>`;
+  root.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{I[el.dataset.k]=el.tagName==='SELECT'?el.value:Number(el.value)}));
+  $('#gStart').addEventListener('click',begin);
+}
+function begin(){S=init(I);R=makeRolls(seed);plan=[];pick=['counsel'];semScreen()}
+const bar=(l,v,c,n='',disp)=>`<div class="jbar"><span>${l}</span><div class="jtrack"><i class="${c}" style="width:${Math.max(0,Math.min(100,v))}%"></i></div><b>${disp!==undefined?disp:Math.round(v)}</b><em>${n}</em></div>`;
+function semScreen(){
+  const last=S.log[S.log.length-1];
+  root.innerHTML=`<div class="jwrap"><section class="jcard">
+  <div class="jhead"><h2>${SEM[S.t]}(${S.t+1}/${SEM.length})</h2><button class="jbtn" id="gReset">条件を変える</button></div>
+  <div class="jstat">
+   ${bar('睡眠(時間/日)',S.sleep/8*100,'a','8時間を満点とした目安 [仮置き]',S.sleep.toFixed(1))}
+   ${bar('学業',S.study,'a','単位と成績の目安 [仮置き]')}
+   ${bar('ストレス・疲労',S.stress,'d','診断ではありません [仮置き]')}
+   ${bar('県内企業と支援の情報',S.info,'a','探すほど増える')}
+   <div class="jbar"><span>手元の貯蓄</span><b class="jcost">${Math.round(S.cash)}万円</b><em>奨学金の借入累計 ${Math.round(S.debt)}万円。バイト週${S.work}時間、うち深夜・休日${Math.round(S.night*100)}%、課外活動週${S.club}時間</em></div>
+  </div>
+  ${last?`<div class="jlog"><b>前の半期のできごと(${last.sem})</b><ul>${last.lines.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>特になし</li>'}</ul></div>`:''}
+  <h3>今の半期にやること(最大${MAXACT}つ)</h3>
+  <div class="jacts">${Object.keys(ACTS).map(a=>{const on=pick.includes(a),dis=!on&&pick.length>=MAXACT;
+    return `<label class="jact${on?' on':''}${dis?' off':''}"><input type="checkbox" data-a="${a}" ${on?'checked':''} ${dis?'disabled':''}><span><b>${ACTS[a].n}</b><small>関わる人: ${ACTS[a].p.length?ACTS[a].p.join('・'):'本人'}</small><small>${esc(ACTS[a].d)}</small></span></label>`}).join('')}</div>
+  <p class="jmini">${S.t===0?'最初の選択として「大学の窓口に相談する」をあらかじめ選んであります(おすすめの初期設定です。外しても構いません)。':''}大学・企業・自治体の3者に同時に当たると、調整で疲れます。</p>
+  <div class="jbtns"><button class="jbtn pri" id="gNext">${S.t+1<SEM.length?'この内容で次の半期へ':'4年を終えて結果を見る'}</button></div>
+  </section></div>`;
+  root.querySelectorAll('[data-a]').forEach(el=>el.addEventListener('change',()=>{const a=el.dataset.a;pick=el.checked?[...pick,a]:pick.filter(x=>x!==a);semScreen()}));
+  $('#gNext').addEventListener('click',()=>{plan.push(pick.slice());step(I,S,pick,R);pick=[];S.t>=SEM.length?result():semScreen()});
+  $('#gReset').addEventListener('click',setup);
+}
+const yen=v=>Math.round(v).toLocaleString('ja-JP')+'円';
+function result(){
+  S.g=grad(I,S,R);const idle=run(I,[],seed),M=mc(I,plan);
+  const spark=(s,k,max)=>s.hist.map(h=>`<i style="height:${Math.max(3,h[k]/max*28)}px" title="${h.sem}: ${Math.round(h[k]*10)/10}"></i>`).join('');
+  const card=(s,t)=>`<div class="jres"><h3>${t}</h3>
+    <ul><li>睡眠(平均): ${(s.hist.reduce((x,h)=>x+h.sleep,0)/6).toFixed(1)}時間/日</li>
+    <li>学業(平均): ${Math.round(s.hist.reduce((x,h)=>x+h.study,0)/6)}</li>
+    <li>ストレスの最大: ${Math.round(Math.max(...s.hist.map(h=>h.stress)))}</li>
+    <li>卒業時の奨学金: ${Math.round(s.debt)}万円(定額返還 月${s.g.fixed.toLocaleString()}円)</li>
+    <li>県内企業と支援の情報: ${Math.round(s.info)}${s.g.found?'。返還支援のある県内企業に出会えた':'。返還支援のある県内企業には出会えなかった'}</li>
+    <li>生活費の不足: ${Math.round(s.short)}万円</li></ul></div>`;
+  const rowC=(n,x)=>`<tr><td>${n}</td><td>${x.sal}万円</td><td>${yen(x.net)}</td><td>${yen(x.pay)}${x.sp?'(支援 −'+yen(x.sp)+')':''}</td><td>${(x.ratio*100).toFixed(1)}%</td><td>${yen(x.left)}</td></tr>`;
+  const g=S.g,gi=idle.g;
+  root.innerHTML=`<div class="jwrap"><section class="jcard">
+  <h2>4年後の結果</h2>
+  <div class="jcmp">${card(S,'あなたの選択')}${card(idle,'何も変えなかった場合')}</div>
+  <p class="jwarn">同じ乱数(同じ試験期・同じ急な出費)で並べています。数値の多くは <span class="jtag r">仮置き</span> で、「バイトを減らすべき」という意味ではありません。選んだ道ごとの代償を並べて見るための表です。</p>
+  <h3>半期ごとの睡眠(上)と学業(下)の推移</h3>
+  <div class="jspark"><div><small>あなた</small><div>${spark(S,'sleep',8)}</div><div>${spark(S,'study',100)}</div></div><div><small>何も変えない</small><div>${spark(idle,'sleep',8)}</div><div>${spark(idle,'study',100)}</div></div></div>
+  <h3>卒業後6年の返還負担(あなたの選択の場合)</h3>
+  <table class="jtab"><tr><th>就職先</th><th>初任給(額面)[仮置き]</th><th>手取り(8割)[仮置き]</th><th>毎月の返還</th><th>負担率</th><th>返還後の手取り</th></tr>${rowC('県内',g.local)}${rowC('県外',g.out)}</table>
+  <p class="jmini">定額返還は総額÷180回 ${tag('k')}。県の返還支援は、企業向け補助(年上限10万円・6年)を、学生への月額約8,333円として仮置きしています ${tag('r')}。県外に出ると、Uターン向けの認定は令和8年度で終了しているため、この試作では支援を受けられない扱いです ${tag('k')}。${S.knows?`所得連動返還を選ぶと、月額は 県内 ${yen(g.local.idr)}・県外 ${yen(g.out.idr)}(課税所得=年収の55%と仮置き)。制度の適用は大学・JASSOで確認してください。`:'大学の窓口に相談すると、所得連動返還や猶予・減額の仕組みを知ることができます。'}</p>
+  <p class="jmini">返還支援のある県内企業に出会える確率は、集めた情報量に応じて5%・30%・70%と仮置きしています ${tag('r')}。実際の参加企業数は未確認です。</p>
+  <h3>乱数を300通り変えた場合の幅(中央値と10〜90%)</h3>
+  <table class="jtab"><tr><th></th><th>睡眠の平均(時間)</th><th>ストレスの最大</th><th>県内の負担率(%)</th><th>支援のある企業に出会えた割合</th></tr>
+   ${[['この選択',M.plan],['1半期遅らせて同じ選択',M.late],['何も変えない',M.idle]].map(([n,o])=>`<tr><td>${n}</td><td>${o.sleep[1]}(${o.sleep[0]}〜${o.sleep[2]})</td><td>${o.stress[1]}(${o.stress[0]}〜${o.stress[2]})</td><td>${o.ratio[1]}(${o.ratio[0]}〜${o.ratio[2]})</td><td>${Math.round(o.found*100)}%</td></tr>`).join('')}</table>
+  <h3>帰る場所(実家)の見立て ${tag('r')}</h3>
+  ${I.home==='none'?'<p class="jmini">帰る実家がない設定のため、実家が空く確率は出しません。</p>':`<table class="jtab"><tr><th></th><th>県外に傾く度合い(%)</th><th>実家が空く可能性(%)</th></tr>${[['この選択',M.plan],['何も変えない',M.idle]].map(([n,o])=>`<tr><td>${n}</td><td>${o.pOut[1]}(${o.pOut[0]}〜${o.pOut[2]})</td><td>${o.pLost[1]}(${o.pLost[0]}〜${o.pLost[2]})</td></tr>`).join('')}</table>
+  <p class="jmini">「バイトの疲れや情報不足で県外に傾く → 実家が空く」という流れは<b>仮説</b>です。県内企業の働きがい・初任給の差・出会えた支援・ストレスで傾きを仮置きし、実家が空く確率は上で入力した2つの値の間を動かしています。実際の因果は未確認です。${I.home==='in'?'実家から通えれば、住居費が月4万円浮くと仮置きしています(上の表の「返還後の手取り」に含む)。':'通える圏内に求人が少ない場合は、返還支援のある企業に出会える確率を6割に下げています [仮置き]。'}</p>`}
+  <h3>選択が「損」になった点</h3>
+  ${(()=>{const L2=[];if(S.debt>idle.debt)L2.push('奨学金の借入が '+Math.round(S.debt-idle.debt)+'万円 増えた(卒業後の返還が増える)');if(S.short>idle.short)L2.push('生活費の不足が '+Math.round(S.short-idle.short)+'万円 増えた');const av=(x,k)=>x.hist.reduce((a,h)=>a+h[k],0)/x.hist.length;if(av(S,'study')<av(idle,'study'))L2.push('学業の平均が下がった(相談や企業調べに時間を使った)');if(Math.max(...S.hist.map(h=>h.stress))>Math.max(...idle.hist.map(h=>h.stress)))L2.push('ストレスの最大値が上がった');return L2.length?'<ul>'+L2.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="jmini">行動は常に得になるわけではなく、時間やお金の代償があります。何を優先するかは本人が決めます。</p>':'<p class="jmini">この設定では、何も変えない場合より悪化した項目はありませんでした。ただし仮置きの値次第で変わるので、下の感度分析も見てください。</p>'})()}
+  <h3>仮置きを動かしても結論は変わるか(感度分析)</h3>
+  ${(()=>{const SN=sens(I,plan,seed);const f=x=>(x>0?'+':'')+(Math.round(x*10)/10);return `<table class="jtab"><tr><th>動かした仮置き</th><th>値</th><th>ストレス最大の差</th><th>睡眠の差(時間)</th><th>県外に傾く度合いの差(pt)</th></tr><tr><td><b>今の設定</b></td><td>-</td><td>${f(SN.base.dStress)}</td><td>${f(SN.base.dSleep)}</td><td>${f(SN.base.dPOut)}</td></tr>${SN.rows.map(r=>r.res.map((x,i)=>`<tr><td>${i?'':r.n}</td><td>${Math.round(x.v*10)/10}</td><td>${f(x.dStress)}</td><td>${f(x.dSleep)}</td><td>${f(x.dPOut)}</td></tr>`).join('')).join('')}</table><p class="jmini">「あなたの選択」から「何も変えない」を引いた差です。ストレス・県外に傾く度合いはマイナスなら選択の方が良く、睡眠はプラスなら選択の方が良いことを示します。符号が反転する行は、結論がその仮置きに左右されるため、<b>優先して実額で確認すべき項目</b>です。</p>${(()=>{const sg=v=>Math.abs(v)<0.05?0:Math.sign(v);const fl=SN.rows.filter(r=>r.res.some(x=>sg(x.dStress)!==sg(SN.base.dStress)||sg(x.dPOut)!==sg(SN.base.dPOut))).map(r=>r.n);const small=Math.abs(SN.base.dStress)<1&&Math.abs(SN.base.dPOut)<1;return (small?'<p class="jmini">今の選択では「何も変えない」との差がほとんどありません。選択を増やして試してください。</p>':'')+(fl.length?'<p class="jmini">結論が反転した仮置き: <b>'+fl.join('、')+'</b></p>':'<p class="jmini">動かした範囲では、結論の向きは変わりませんでした。</p>')})()}`})()}
+  <h3>「ツボ」はどこか:実家という一本の糸</h3>
+  <ol>
+   <li><b>①個人</b>: 奨学金・バイト・課外活動が、睡眠と学業の時間を取り合う。</li>
+   <li><b>②家族</b>: 疲れや情報不足で県外に気持ちが傾くと、祖父母の家や帰る実家が空く可能性が上がる(仮説)。冬の雪下ろしの帰省も、シフトや課題と重なる。</li>
+   <li><b>③企業</b>: 県内に残る条件は、給与や働きがいが首都圏と比べて納得できるか。返還支援(企業向け・令和9年度開始)は入口にすぎず、学生に届くには<b>県内企業の参加、大学の周知、県と市の仕組み</b>が揃う必要がある。</li>
+   <li><b>④行政</b>: 県内にグローバルニッチトップ(GNT)のような強みを持つ企業が増え、賃金や働きがいが上がるかは、企業単独ではなく、人材確保・研究開発・販路を支える地域の産業政策にも左右される(仮説)。</li>
+  </ol>
+  <p>個人の努力では動かせない部分を、地図の上で円で囲んで議論するのが、ツボマップの使い方です。</p>
+  <h3>6つの半期のできごと</h3><div class="jlog">${S.log.map(g=>`<b>${g.sem}</b><ul>${g.lines.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>特になし</li>'}</ul>`).join('')}</div>
+  <div class="jbtns"><button class="jbtn pri" id="gAgain">同じ条件でもう一度</button><button class="jbtn" id="gReset2">条件を変える</button></div>
+  </section></div>`;
+  $('#gAgain').addEventListener('click',begin);$('#gReset2').addEventListener('click',setup);
+}
+setup();
+window.__gakusei={DEF,init,step,run,mc,grad,ACTS,get I(){return I},set I(v){I=v}};
+})();
+
+</script>
+
+</body></html>
