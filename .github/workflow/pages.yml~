@@ -1,7 +1,7 @@
 name: Deploy single HTML to Pages
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -41,3 +41,4 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+	
