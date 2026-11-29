@@ -14,6 +14,30 @@ const socket = io();
 let S = null;                       // 最新の状態
 let draft = { round: 0, f: {}, replies: [], msgs: {}, cards: {}, how: {} };
 let themeSeen = false, showSide = false, tab = 'now';
+// 表示の大きさ（画面が小さいとき用）。mode: min=見出しだけ／std=標準／max=画面いっぱい、z=文字の倍率。ブラウザには保存しない（再読み込みで標準に戻る）
+const view = { mode: 'std', z: 1 };
+const ZSTEPS = [0.8, 0.9, 1, 1.15, 1.3, 1.5];
+function viewCtl(full) {
+  const m = (k, label, title) => `<button type="button" class="vbtn" data-view="${k}" aria-pressed="${view.mode === k}" aria-label="${title}" title="${title}">${label}</button>`;
+  return `<span class="vctl" role="group" aria-label="表示の大きさ">`
+    + `<button type="button" class="vbtn" data-view="z-" aria-label="文字を小さく" title="文字を小さく">A−</button>`
+    + `<button type="button" class="vbtn" data-view="z+" aria-label="文字を大きく" title="文字を大きく">A＋</button>`
+    + (full ? m('min', '▁', 'パネルを縮小（見出しだけ）') + m('std', '▣', 'パネルを標準の大きさに') + m('max', '⤢', 'パネルを画面いっぱいに拡大') : '')
+    + `</span>`;
+}
+function applySize() {
+  document.body.dataset.pm = view.mode;
+  document.documentElement.style.setProperty('--pz', String(view.z));
+  document.querySelectorAll('.vbtn[data-view]').forEach((b) => { if (['min', 'std', 'max'].includes(b.dataset.view)) b.setAttribute('aria-pressed', String(view.mode === b.dataset.view)); });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.vbtn[data-view]'); if (!b) return;
+  const k = b.dataset.view;
+  if (k === 'z-' || k === 'z+') { let i = ZSTEPS.indexOf(view.z); if (i < 0) i = 2; i = Math.max(0, Math.min(ZSTEPS.length - 1, i + (k === 'z+' ? 1 : -1))); view.z = ZSTEPS[i]; }
+  else view.mode = k;
+  applySize();
+});
+let wasMine = false;
 const DIMS = { logic: '論理', job: 'ジョブ', disrupt: '破壊力', nudge: 'ナッジ', feasibility: '実行性', empathy: '共感' };
 const KIND = { weapon: '⚔️攻め', armor: '🛡️守り', both: '⚔️🛡️両用' };
 
@@ -112,7 +136,7 @@ function renderHud(s) {
   const turn = s.players.find((p) => p.id === (g && g.turnId));
   $('hud-main').innerHTML = `<div class="hud-head"><b>📍 集まりの石：${esc(NG.NAMES[c])}</b>
     <span class="muted">${g.round}/${g.maxRounds}周め ・ ${turn ? esc(turn.name) + 'の番' : ''}${g.dice ? ` 🎲${g.dice}` : ''}</span>
-    <span class="muted small">金の輪＝半径3（ここに4人全員が入れば集合）</span></div>
+    <span class="muted small">金の輪＝半径3（ここに4人全員が入れば集合）</span>${viewCtl(true)}</div>
     <div class="dist">${s.players.map((p) => { const d = NG.dist(c, p.tile); const r = roleOf(p.role); return `<span class="chip ${d <= 3 ? 'ok' : ''}" style="--c:${r.color}">${r.icon} ${esc(p.name)} <small>${NG.NAMES[p.tile]}（${NG.ISSUES[s.assign[p.tile]].k}）距離 ${d.toFixed(1)}</small></span>`; }).join('')}</div>`;
   $('hud-opts').innerHTML = mine && g.options.length
     ? `<span class="small muted" style="align-self:center">あなたの番：光る石をクリック →</span>` + g.options.map((t) => `<button class="opt" data-t="${t}">${esc(NG.NAMES[t])}・${esc(NG.ISSUES[s.assign[t]].k)}（中心まで ${NG.dist(c, t).toFixed(1)}）</button>`).join('')
@@ -129,7 +153,7 @@ world.onHover((t) => {
 // ---- お題カード
 function renderTheme(s) {
   const t = s.theme;
-  $('theme').innerHTML = `<h2>🧩 今回のお題</h2><div class="theme-title">${esc(t.title)}</div>
+  $('theme').innerHTML = `<div class="row" style="justify-content:flex-end;margin:0">${viewCtl(false)}</div><h2>🧩 今回のお題</h2><div class="theme-title">${esc(t.title)}</div>
     <p class="lead">集まった4人の立ち位置が、新潟県の複合的な課題になりました。</p>
     <div class="theme-items">${t.items.map((i) => { const r = roleOf(i.role); return `<div class="titem" style="--c:${r.color}"><b>${r.icon} ${esc(i.name)}</b>（${esc(r.name)}）<br>📍${esc(i.town)}／${esc(i.issue)}${i.home ? '<br>⭐ 得意な課題（手札+1）' : ''}</div>`; }).join('')}</div>
     ${t.pairs && t.pairs.length ? `<div class="small muted">つながりが強い課題：${t.pairs.map((p) => `${esc(p.a)}×${esc(p.b)}`).join('、')}</div>` : ''}
@@ -146,7 +170,7 @@ function renderDebate(s, me) {
   const writer = s.players.find((p) => p.id === d.writerId), mine = !over && d.writerId === s.you && (d.step === 'propose' || d.step === 'revise');
   if (draft.round !== d.round) draft = { round: d.round, f: {}, replies: [], msgs: {}, cards: {}, how: {} };
   const wr = writer ? roleOf(writer.role) : null;
-  let h = `<div class="tabs">${[['now', '現在'], ['hist', '経過'], ['theme', 'お題']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}${over ? '<button class="tab" id="side-close">閉じる ✕</button>' : ''}</div>`;
+  let h = `<div class="zw"><div class="tabs">${[['now', '現在'], ['hist', '経過'], ['theme', 'お題']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}${over ? '<button class="tab" id="side-close">閉じる ✕</button>' : ''}${viewCtl(true)}</div>`;
   if (tab === 'theme') h += themeBlock(s);
   else if (tab === 'hist') h += histBlock(d);
   else {
@@ -160,7 +184,10 @@ function renderDebate(s, me) {
       h += handBlock(me, mine);
     }
   }
-  $('debate').innerHTML = h;
+  h += '</div>';
+  if (mine && !wasMine && view.mode === 'min') view.mode = 'std';   // 自分の番になったら、縮小を戻す
+  wasMine = !!mine;
+  $('debate').innerHTML = h; applySize();
   $('debate').querySelectorAll('.tab[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
   const sc = $('side-close'); if (sc) sc.onclick = () => { showSide = false; render(); };
   if (mine) bindForm(s, d, me);
@@ -231,7 +258,7 @@ function bindForm(s, d, me) {
 // ---- 結果
 function renderResult(s) {
   const r = s.result; if (!r) return;
-  $('result').innerHTML = `<h2>🏁 討論おわり</h2>
+  $('result').innerHTML = `<div class="row" style="justify-content:flex-end;margin:0">${viewCtl(false)}</div><h2>🏁 討論おわり</h2>
     <div class="total">${r.team}<small> / 100点 ・ <b>${esc(r.rank)}</b> ・ 初案から ${r.growth >= 0 ? '+' : ''}${r.growth}点</small></div>
     <p class="small muted">点数は審査員（${s.judge && (s.judge.mode === 'llm' || s.judge.mode === 'paste') ? 'AI' : 'ルールベースの簡易審査'}）による議論の磨き込みの目安で、案の正しさや効果の予測ではありません。</p>
     <h3>最終案</h3>${planBlock(r.plan)}

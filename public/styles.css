@@ -113,3 +113,23 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 @media (min-width: 821px) {
   #result.center-panel { left: auto; right: 10px; top: 56px; transform: none; width: min(470px, 96vw); max-height: calc(100vh - 92px); }
 }
+
+/* ---- 表示の大きさ（縮小／標準／拡大、文字の倍率） ---- */
+.zw, .center-panel > *, #hud-main, #hud-opts { zoom: var(--pz, 1); }
+.vctl { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.vbtn { min-width: 34px; min-height: 30px; padding: 2px 8px; border: 1px solid #c9d1dc; border-radius: 8px; background: #fff; color: #1d2433; font-weight: 700; font-size: 13px; cursor: pointer; }
+.vbtn[aria-pressed="true"] { background: #1d2433; color: #fff; border-color: #1d2433; }
+.vbtn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 1px; }
+.side .tabs { align-items: center; }
+/* 縮小：見出し（タブと操作ボタン）だけ残す */
+body[data-pm="min"] .side { top: auto; bottom: 36px; height: auto; }
+body[data-pm="min"] .side .zw > *:not(.tabs) { display: none; }
+body[data-pm="min"] .hud #hud-opts, body[data-pm="min"] .hud .dist, body[data-pm="min"] .hud .hud-head > span:not(.vctl) { display: none; }
+/* 拡大：画面いっぱい */
+body[data-pm="max"] .side { top: 52px; left: 0; right: 0; bottom: 28px; width: 100%; height: auto; border-radius: 0; }
+.vbtn { white-space: nowrap; }
+@media (max-width: 820px) {
+  .side .tabs { gap: 4px; flex-wrap: wrap; }
+  .side .tab { padding: 6px 12px; font-size: 13px; }
+  .vbtn { min-width: 32px; padding: 2px 6px; }
+}
